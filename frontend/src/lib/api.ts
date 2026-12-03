@@ -2,6 +2,7 @@ import { supabase } from './supabase';
 import type {
   ApiError,
   AvailabilityResponse,
+  BookingStatus,
   BookingWithResource,
   Campaign,
   CreateBookingRequest,
@@ -9,8 +10,10 @@ import type {
   CreateDonationResponse,
   DashboardSummary,
   DataResponse,
+  MarkAllReadResponse,
   MemberListItem,
   Notification,
+  NotificationsResponse,
   PagedResponse,
   Profile,
   Resource,
@@ -50,6 +53,7 @@ function json<T>(method: 'POST' | 'PATCH', payload: T): RequestInit {
 
 export const api = {
   resources: () => request<DataResponse<Resource[]>>('/resources'),
+  resource: (id: number) => request<DataResponse<Resource>>(`/resources/${id}`),
   availability: (resourceId: number, from?: string, to?: string) => {
     const query = new URLSearchParams();
     if (from) query.set('from', from);
@@ -57,7 +61,15 @@ export const api = {
     return request<AvailabilityResponse>(`/resources/${resourceId}/availability?${query}`);
   },
   campaigns: () => request<DataResponse<Campaign[]>>('/campaigns'),
-  bookings: (page = 1) => request<PagedResponse<BookingWithResource>>(`/bookings?page=${page}`),
+  bookings: (options: { page?: number; limit?: number; mine?: boolean; status?: BookingStatus } = {}) => {
+    const query = new URLSearchParams({ page: String(options.page ?? 1) });
+    if (options.limit) query.set('limit', String(options.limit));
+    if (options.mine) query.set('mine', 'true');
+    if (options.status) query.set('status', options.status);
+    return request<PagedResponse<BookingWithResource>>(`/bookings?${query}`);
+  },
+  cancelBooking: (id: number) =>
+    request<DataResponse<BookingWithResource>>(`/bookings/${id}/cancel`, { method: 'PATCH' }),
   createBooking: (payload: CreateBookingRequest) =>
     request<DataResponse<BookingWithResource>>('/bookings', json('POST', payload)),
   updateBookingStatus: (id: number, status: StaffBookingStatus) =>
@@ -69,7 +81,11 @@ export const api = {
     request<PagedResponse<MemberListItem>>(`/members?search=${encodeURIComponent(search)}`),
   donation: (payload: CreateDonationRequest) =>
     request<DataResponse<CreateDonationResponse>>('/donations', json('POST', payload)),
-  notifications: () => request<DataResponse<Notification[]>>('/notifications'),
+  notifications: () => request<NotificationsResponse>('/notifications'),
+  markNotificationRead: (id: number) =>
+    request<DataResponse<Notification>>(`/notifications/${id}/read`, { method: 'PATCH' }),
+  markAllNotificationsRead: () =>
+    request<DataResponse<MarkAllReadResponse>>('/notifications/read-all', { method: 'PATCH' }),
   profile: () => request<DataResponse<Profile>>('/profile/me'),
   updateProfile: (payload: UpdateProfileRequest) =>
     request<DataResponse<Profile>>('/profile/me', json('PATCH', payload)),
