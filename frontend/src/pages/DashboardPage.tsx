@@ -1,11 +1,11 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { api } from '../lib/api';
-import type { Booking, Profile, Resource } from '../types';
+import type { BookingWithResource, Profile, Resource } from '../types';
 
 export function DashboardPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [resources, setResources] = useState<Resource[]>([]);
-  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [bookings, setBookings] = useState<BookingWithResource[]>([]);
   const [selectedResource, setSelectedResource] = useState('');
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');

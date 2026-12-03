@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
-import type { Booking, Profile } from '../types';
+import type { BookingWithResource, DashboardSummary, MemberListItem, StaffBookingStatus } from '../types';
 
 export function AdminPage() {
-  const [summary, setSummary] = useState<{ activeMembers: number; bookingsThisMonth: number; totalDonations: number | null }>({ activeMembers: 0, bookingsThisMonth: 0, totalDonations: null });
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [members, setMembers] = useState<Profile[]>([]);
+  const [summary, setSummary] = useState<DashboardSummary>({ activeMembers: 0, pendingBookings: 0, bookingsThisMonth: 0, totalDonations: null, donationCount: null });
+  const [bookings, setBookings] = useState<BookingWithResource[]>([]);
+  const [members, setMembers] = useState<MemberListItem[]>([]);
   const [search, setSearch] = useState('');
   const [error, setError] = useState('');
 
@@ -26,7 +26,7 @@ export function AdminPage() {
 
   useEffect(() => { load(); }, [search]);
 
-  async function status(id: number, value: string) {
+  async function status(id: number, value: StaffBookingStatus) {
     try {
       await api.updateBookingStatus(id, value);
       await load();
