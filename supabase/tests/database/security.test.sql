@@ -5,6 +5,11 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(26);
 
+-- Start from empty activity tables so counts are exact even on a database that
+-- has been used. Everything here is rolled back at the end of the file.
+truncate public.notifications, public.bookings, public.donations;
+update public.campaigns set current_amount = 0;
+
 -- Test users (the auth trigger creates their profiles as members).
 insert into auth.users (id, email, aud, role, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'member1@test.local', 'authenticated', 'authenticated', '{"full_name":"Member One"}'),
