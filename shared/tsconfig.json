@@ -1,0 +1,14 @@
+{
+  // Type-checks the shared contract itself. The apps use skipLibCheck, which
+  // would otherwise hide mistakes inside these .d.ts files.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": false,
+    "types": []
+  },
+  "include": ["*.d.ts"]
+}
