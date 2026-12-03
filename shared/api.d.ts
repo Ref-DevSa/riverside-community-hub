@@ -11,6 +11,8 @@ export type AppRole = PublicSchema['Enums']['app_role'];
 export type MembershipTier = PublicSchema['Enums']['membership_tier'];
 export type ResourceType = PublicSchema['Enums']['resource_type'];
 export type BookingStatus = PublicSchema['Enums']['booking_status'];
+/** Computed from membership_expires_at: expiring_soon means within 30 days. */
+export type MembershipStatus = PublicSchema['Enums']['membership_status'];
 /** Statuses staff can move a booking to. */
 export type StaffBookingStatus = Exclude<BookingStatus, 'pending'>;
 
@@ -30,7 +32,15 @@ export type BusySlot = PublicSchema['Functions']['resource_busy_slots']['Returns
 
 export type MemberListItem = Pick<
   Profile,
-  'id' | 'full_name' | 'contact_email' | 'phone' | 'role' | 'membership_tier' | 'joined_at'
+  | 'id'
+  | 'full_name'
+  | 'contact_email'
+  | 'phone'
+  | 'role'
+  | 'membership_tier'
+  | 'joined_at'
+  | 'membership_expires_at'
+  | 'membership_status'
 >;
 
 export type DonationRecord = Pick<
@@ -42,7 +52,10 @@ export type DonationRecord = Pick<
 };
 
 export interface DashboardSummary {
+  /** Members whose membership has not expired. */
   activeMembers: number;
+  /** Members whose membership expires within 30 days. */
+  expiringSoon: number;
   pendingBookings: number;
   bookingsThisMonth: number;
   /** null unless the caller is an admin. */
@@ -109,6 +122,12 @@ export interface CreateDonationResponse {
   amount: number;
   campaignId: number;
   recurringPledge: boolean;
+}
+
+export interface RenewMembershipRequest {
+  tier: MembershipTier;
+  /** 1 to 36. Extends from today if lapsed, otherwise from the current expiry. */
+  months: number;
 }
 
 export interface UpdateProfileRequest {

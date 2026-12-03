@@ -12,7 +12,7 @@ router.get('/me', async (req, res: ApiResponse<DataResponse<Profile>>) => {
 
   const { data, error } = await db
     .from('profiles')
-    .select('*')
+    .select('*,membership_status')
     .eq('id', userId)
     .single();
 
@@ -45,7 +45,7 @@ router.patch('/me', async (req, res: ApiResponse<DataResponse<Profile>>) => {
     .from('profiles')
     .update({ full_name: fullName, phone })
     .eq('id', userId)
-    .select('*')
+    .select('*,membership_status')
     .single();
 
   if (error) return sendDbError(res, error);
