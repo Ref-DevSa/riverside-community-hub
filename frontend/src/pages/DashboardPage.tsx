@@ -1,94 +1,169 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from '../lib/api';
+import { errorMessage, formatRange } from '../lib/format';
+import { AvailabilityWeek } from '../components/AvailabilityWeek';
+import { BookingForm } from '../components/BookingForm';
+import { Pagination } from '../components/Pagination';
+import { StatusBadge } from '../components/StatusBadge';
+import { EmptyState, ErrorMessage, Loading } from '../components/States';
 import type { BookingWithResource, Profile, Resource } from '../types';
+
+const PAGE_SIZE = 10;
+
+function canCancel(booking: BookingWithResource) {
+  return (booking.status === 'pending' || booking.status === 'approved') && new Date(booking.start_time) > new Date();
+}
 
 export function DashboardPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [resources, setResources] = useState<Resource[]>([]);
-  const [bookings, setBookings] = useState<BookingWithResource[]>([]);
-  const [selectedResource, setSelectedResource] = useState('');
-  const [start, setStart] = useState('');
-  const [end, setEnd] = useState('');
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
+  const [pageError, setPageError] = useState('');
+  const [loadingPage, setLoadingPage] = useState(true);
 
-  async function load() {
+  const [selectedResource, setSelectedResource] = useState<number | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const [bookings, setBookings] = useState<BookingWithResource[]>([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [loadingBookings, setLoadingBookings] = useState(true);
+  const [bookingsError, setBookingsError] = useState('');
+  const [cancelling, setCancelling] = useState<number | null>(null);
+  const [notice, setNotice] = useState('');
+
+  const loadPage = useCallback(async () => {
+    setLoadingPage(true);
+    setPageError('');
     try {
-      const [p, r, b] = await Promise.all([api.profile(), api.resources(), api.bookings()]);
+      const [p, r] = await Promise.all([api.profile(), api.resources()]);
       setProfile(p.data);
       setResources(r.data);
-      setBookings(b.data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load dashboard');
+      setPageError(errorMessage(e, 'Could not load your dashboard'));
+    } finally {
+      setLoadingPage(false);
     }
-  }
+  }, []);
 
-  useEffect(() => { load(); }, []);
-
-  async function create(event: FormEvent) {
-    event.preventDefault();
-    setMessage('');
-    setError('');
-
-    if (!selectedResource || !start || !end) return setError('Choose a resource and both booking times.');
-
+  const loadBookings = useCallback(async () => {
+    setLoadingBookings(true);
+    setBookingsError('');
     try {
-      await api.createBooking({
-        resourceId: Number(selectedResource),
-        startTime: new Date(start).toISOString(),
-        endTime: new Date(end).toISOString()
-      });
-      setMessage('Booking request submitted for staff approval.');
-      setStart('');
-      setEnd('');
-      await load();
+      const result = await api.bookings({ page, limit: PAGE_SIZE, mine: true });
+      setBookings(result.data);
+      setTotal(result.total);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Booking failed');
+      setBookingsError(errorMessage(e, 'Could not load your bookings'));
+    } finally {
+      setLoadingBookings(false);
+    }
+  }, [page]);
+
+  useEffect(() => {
+    loadPage();
+  }, [loadPage]);
+
+  useEffect(() => {
+    loadBookings();
+  }, [loadBookings, refreshKey]);
+
+  async function cancel(booking: BookingWithResource) {
+    const name = booking.resources?.name ?? 'this booking';
+    if (!window.confirm(`Cancel your booking for ${name} on ${formatRange(booking.start_time, booking.end_time)}?`)) return;
+
+    setCancelling(booking.id);
+    setNotice('');
+    try {
+      await api.cancelBooking(booking.id);
+      setNotice(`Booking for ${name} cancelled.`);
+      setRefreshKey((k) => k + 1);
+    } catch (e) {
+      setBookingsError(errorMessage(e, 'Could not cancel the booking'));
+    } finally {
+      setCancelling(null);
     }
   }
 
-  if (error && !profile) return <p className="text-red-600">{error}</p>;
+  if (loadingPage) return <Loading label="Loading your dashboard…" />;
+  if (pageError || !profile) return <ErrorMessage message={pageError || 'Could not load your dashboard'} onRetry={loadPage} />;
 
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold">Member dashboard</h1>
-          {profile && <p className="mt-2 text-slate-600">Welcome, {profile.full_name}. Membership: {profile.membership_tier}.</p>}
-        </div>
+    <div className="space-y-7">
+      <div>
+        <h1 className="text-3xl font-bold">Member dashboard</h1>
+        <p className="mt-2 text-slate-600">
+          Welcome, {profile.full_name || 'member'}. Membership: <span className="capitalize">{profile.membership_tier}</span>.
+        </p>
       </div>
 
-      <section className="mt-7 rounded-2xl bg-white p-6 shadow-sm">
-        <h2 className="text-xl font-bold">Request a booking</h2>
-        <form onSubmit={create} className="mt-5 grid gap-4 md:grid-cols-3">
-          <select className="rounded-lg border p-3" value={selectedResource} onChange={e => setSelectedResource(e.target.value)}>
-            <option value="">Choose resource</option>
-            {resources.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </select>
-          <input className="rounded-lg border p-3" type="datetime-local" value={start} onChange={e => setStart(e.target.value)} />
-          <input className="rounded-lg border p-3" type="datetime-local" value={end} onChange={e => setEnd(e.target.value)} />
-          <button className="rounded-lg bg-slate-900 px-4 py-3 font-semibold text-white md:col-span-3">Submit booking request</button>
-        </form>
-        {message && <p className="mt-4 text-emerald-700">{message}</p>}
-        {error && <p className="mt-4 text-red-600">{error}</p>}
+      <section aria-labelledby="book-heading" className="rounded-2xl bg-white p-6 shadow-sm">
+        <h2 id="book-heading" className="text-xl font-bold">
+          Request a booking
+        </h2>
+        <div className="mt-4">
+          <BookingForm
+            resources={resources}
+            resourceId={selectedResource}
+            onResourceChange={setSelectedResource}
+            onBooked={() => {
+              setPage(1);
+              setRefreshKey((k) => k + 1);
+            }}
+          />
+        </div>
       </section>
 
-      <section className="mt-7">
-        <h2 className="text-xl font-bold">My bookings</h2>
+      {selectedResource && <AvailabilityWeek resourceId={selectedResource} refreshKey={refreshKey} />}
+
+      <section aria-labelledby="my-bookings-heading">
+        <h2 id="my-bookings-heading" className="text-xl font-bold">
+          My bookings
+        </h2>
+        <div aria-live="polite">{notice && <p className="mt-2 text-emerald-800">{notice}</p>}</div>
+
         <div className="mt-4 overflow-hidden rounded-2xl bg-white shadow-sm">
-          {bookings.length === 0 ? <p className="p-6 text-slate-500">No bookings yet.</p> : (
-            <div className="divide-y">
-              {bookings.map(b => (
-                <div key={b.id} className="flex flex-wrap justify-between gap-3 p-5">
-                  <div>
-                    <p className="font-semibold">{b.resources?.name ?? `Resource #${b.resource_id}`}</p>
-                    <p className="text-sm text-slate-500">{new Date(b.start_time).toLocaleString()} – {new Date(b.end_time).toLocaleString()}</p>
-                  </div>
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-sm">{b.status}</span>
-                </div>
-              ))}
+          {loadingBookings && (
+            <div className="px-6">
+              <Loading label="Loading your bookings…" />
             </div>
           )}
+          {bookingsError && !loadingBookings && (
+            <div className="p-4">
+              <ErrorMessage message={bookingsError} onRetry={loadBookings} />
+            </div>
+          )}
+          {!loadingBookings && !bookingsError && bookings.length === 0 && (
+            <div className="px-6">
+              <EmptyState>No bookings yet. Choose a resource above to make your first request.</EmptyState>
+            </div>
+          )}
+
+          {!loadingBookings && bookings.length > 0 && (
+            <ul className="divide-y">
+              {bookings.map((b) => (
+                <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 p-5">
+                  <div>
+                    <p className="font-semibold">{b.resources?.name ?? `Resource #${b.resource_id}`}</p>
+                    <p className="text-sm text-slate-600">{formatRange(b.start_time, b.end_time)}</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <StatusBadge status={b.status} />
+                    {canCancel(b) && (
+                      <button
+                        type="button"
+                        onClick={() => cancel(b)}
+                        disabled={cancelling === b.id}
+                        className="rounded-lg border px-3 py-1 text-sm font-semibold hover:bg-slate-100 disabled:opacity-60"
+                      >
+                        {cancelling === b.id ? 'Cancelling…' : 'Cancel'}
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Pagination page={page} limit={PAGE_SIZE} total={total} onPageChange={setPage} label="My bookings pages" />
         </div>
       </section>
     </div>
