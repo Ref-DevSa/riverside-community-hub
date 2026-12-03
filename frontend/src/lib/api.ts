@@ -34,9 +34,9 @@ export const api = {
     request(`/bookings/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
   members: (search = '') =>
     request<{ data: import('../types').Profile[]; total: number }>(`/members?search=${encodeURIComponent(search)}`),
-  donation: (payload: { amount: number; campaign: string; recurringPledge: boolean }) =>
+  donation: (payload: { amount: number; campaignId: number; recurringPledge: boolean }) =>
     request('/donations', { method: 'POST', body: JSON.stringify(payload) }),
   notifications: () => request<{ data: { id: number; message: string; read: boolean; created_at: string }[] }>('/notifications'),
   profile: () => request<{ data: import('../types').Profile }>('/profile/me'),
-  dashboard: () => request<{ data: { activeMembers: number; bookingsThisMonth: number; totalDonations: number } }>('/dashboard/summary')
+  dashboard: () => request<{ data: { activeMembers: number; pendingBookings: number; bookingsThisMonth: number; totalDonations: number | null; donationCount: number | null } }>('/dashboard/summary')
 };

@@ -9,9 +9,11 @@ export function DonatePage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    api.campaigns().then(({ data }) => setCampaign(data[0] ?? null)).catch(e => setError(e.message));
-  }, []);
+  function loadCampaign() {
+    return api.campaigns().then(({ data }) => setCampaign(data[0] ?? null)).catch(e => setError(e.message));
+  }
+
+  useEffect(() => { loadCampaign(); }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -23,9 +25,10 @@ export function DonatePage() {
     if (!campaign) return setError('There is no active campaign.');
 
     try {
-      await api.donation({ amount: value, campaign: campaign.title, recurringPledge: pledge });
+      await api.donation({ amount: value, campaignId: campaign.id, recurringPledge: pledge });
       setMessage('Thank you. Your donation has been recorded.');
       setAmount('');
+      await loadCampaign();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Donation failed');
     }

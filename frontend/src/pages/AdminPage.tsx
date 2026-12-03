@@ -3,7 +3,7 @@ import { api } from '../lib/api';
 import type { Booking, Profile } from '../types';
 
 export function AdminPage() {
-  const [summary, setSummary] = useState({ activeMembers: 0, bookingsThisMonth: 0, totalDonations: 0 });
+  const [summary, setSummary] = useState<{ activeMembers: number; bookingsThisMonth: number; totalDonations: number | null }>({ activeMembers: 0, bookingsThisMonth: 0, totalDonations: null });
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [members, setMembers] = useState<Profile[]>([]);
   const [search, setSearch] = useState('');
@@ -43,7 +43,7 @@ export function AdminPage() {
       <div className="mt-7 grid gap-4 md:grid-cols-3">
         <Stat label="Active members" value={summary.activeMembers} />
         <Stat label="Bookings this month" value={summary.bookingsThisMonth} />
-        <Stat label="Total donations" value={`R${summary.totalDonations.toLocaleString()}`} />
+        <Stat label="Total donations" value={summary.totalDonations === null ? 'Admin only' : `R${summary.totalDonations.toLocaleString()}`} />
       </div>
 
       <section className="mt-8 rounded-2xl bg-white p-6 shadow-sm">
