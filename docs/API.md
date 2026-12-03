@@ -89,6 +89,16 @@ Returns the latest 20 notifications and the total unread count:
 { "data": [{ "id": 1, "message": "Your booking for Meeting Room on 08 Dec 2026 09:00 is now approved.", "read": false, "created_at": "..." }], "unread": 1 }
 ```
 
+### PUT `/profile/me/id-document`
+Uploads or replaces the member's own ID document. Send the file itself as the request body, with its type in `Content-Type` (`application/pdf`, `image/jpeg` or `image/png`), up to 5 MB. The file is stored privately in the `member-documents` bucket, in the member's own folder. Returns the updated profile, including `id_document_uploaded_at`.
+Errors: `400` for a wrong type or a file whose contents do not match its type, `413` if the file is too large.
+
+### GET `/profile/me/id-document`
+Returns a link to the member's own ID document that works for 60 seconds: `{ "data": { "url": "...", "expiresIn": 60 } }`. Returns `404` if no document has been uploaded.
+
+### DELETE `/profile/me/id-document`
+Deletes the file and clears it from the profile. Returns the updated profile.
+
 ### PATCH `/notifications/:id/read`
 Marks one notification as read.
 
@@ -99,6 +109,9 @@ Marks all of the caller's notifications as read. Returns `{ "data": { "updated":
 
 ### GET `/members?search=&tier=&status=&role=&page=1&limit=10`
 Paginated member directory, newest first. `search` matches name or email. Optional filters: `tier` (`free`, `standard`, `family`), `status` (`active`, `expiring_soon`, `expired`) and `role` (`member`, `staff`, `admin`); an unknown value returns `400`. Each member includes `membership_expires_at` and `membership_status`.
+
+### GET `/members/:id/id-document`
+Staff and admins only. Returns a 60-second link to that member's ID document (same shape as above), or `404` if none is on file. The member list includes `id_document_uploaded_at` so staff can see who has one.
 
 ### GET `/bookings?status=pending`
 For staff, lists every member's bookings. Each booking includes `resources` (`name`, `type`) and `profiles` (`full_name`, `contact_email`) so the queue shows who asked.
@@ -152,6 +165,13 @@ Adds a programme shown on the public site.
 
 ### PATCH `/programmes/:id`
 Partial update of `title`, `schedule`, `description` and `active`. Set `"active": false` to hide a programme from the public site.
+
+### PUT `/programmes/:id/image`
+Uploads or replaces a programme's image. Send the file itself as the body, with `Content-Type` `image/jpeg`, `image/png` or `image/webp`, up to 2 MB. The image is stored in the public `programme-images` bucket and the old file is removed. Programme responses include `image_url`, which is `null` when there is no image.
+Errors: `400` for a wrong type or a file whose contents do not match its type, `413` if the file is too large.
+
+### DELETE `/programmes/:id/image`
+Removes the programme's image.
 
 ### GET `/donations?page=1&limit=10`
 Paginated donation list with campaign title and donor name.
