@@ -189,16 +189,20 @@ export type Database = {
           full_name: string;
           id: string;
           joined_at: string;
+          membership_expires_at: string;
           membership_tier: Database["public"]["Enums"]["membership_tier"];
           phone: string | null;
           role: Database["public"]["Enums"]["app_role"];
+          membership_status:
+            Database["public"]["Enums"]["membership_status"] | null;
         };
-        ComputedFields: never;
+        ComputedFields: "membership_status";
         Insert: {
           contact_email?: string | null;
           full_name?: string;
           id: string;
           joined_at?: string;
+          membership_expires_at?: string;
           membership_tier?: Database["public"]["Enums"]["membership_tier"];
           phone?: string | null;
           role?: Database["public"]["Enums"]["app_role"];
@@ -208,6 +212,7 @@ export type Database = {
           full_name?: string;
           id?: string;
           joined_at?: string;
+          membership_expires_at?: string;
           membership_tier?: Database["public"]["Enums"]["membership_tier"];
           phone?: string | null;
           role?: Database["public"]["Enums"]["app_role"];
@@ -251,6 +256,38 @@ export type Database = {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_end_user: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_staff_or_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      membership_status: {
+        Args: {
+          p: Omit<
+            Database["public"]["Tables"]["profiles"]["Row"],
+            Database["public"]["Tables"]["profiles"]["ComputedFields"]
+          >;
+        };
+        Returns: Database["public"]["Enums"]["membership_status"];
+      };
+      renew_membership: {
+        Args: {
+          p_member_id: string;
+          p_months: number;
+          p_tier: Database["public"]["Enums"]["membership_tier"];
+        };
+        Returns: {
+          contact_email: string | null;
+          full_name: string;
+          id: string;
+          joined_at: string;
+          membership_expires_at: string;
+          membership_tier: Database["public"]["Enums"]["membership_tier"];
+          phone: string | null;
+          role: Database["public"]["Enums"]["app_role"];
+        };
+        SetofOptions: {
+          from: "*";
+          to: "profiles";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       resource_busy_slots: {
         Args: { p_from: string; p_resource_id: number; p_to: string };
         Returns: {
@@ -263,6 +300,7 @@ export type Database = {
     Enums: {
       app_role: "member" | "staff" | "admin";
       booking_status: "pending" | "approved" | "rejected" | "cancelled";
+      membership_status: "active" | "expiring_soon" | "expired";
       membership_tier: "free" | "standard" | "family";
       resource_type: "room" | "equipment";
     };
