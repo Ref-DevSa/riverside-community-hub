@@ -10,6 +10,7 @@ import campaignsRouter from './routes/campaigns.js';
 import profileRouter from './routes/profile.js';
 import notificationsRouter from './routes/notifications.js';
 import dashboardRouter from './routes/dashboard.js';
+import programmesRouter from './routes/programmes.js';
 import type { HealthResponse } from '../../shared/api.js';
 
 const app = express();
@@ -21,7 +22,8 @@ const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:5173')
   .map((origin) => origin.trim())
   .filter(Boolean);
 
-app.use(cors({ origin: allowedOrigins }));
+// Expose Content-Disposition so the browser can read the CSV export's file name.
+app.use(cors({ origin: allowedOrigins, exposedHeaders: ['Content-Disposition'] }));
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/api/health', (_req, res: Response<HealthResponse>) => {
@@ -36,6 +38,7 @@ app.use('/api/campaigns', campaignsRouter);
 app.use('/api/profile', profileRouter);
 app.use('/api/notifications', notificationsRouter);
 app.use('/api/dashboard', dashboardRouter);
+app.use('/api/programmes', programmesRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ error: 'Route not found' });

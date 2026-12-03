@@ -22,9 +22,12 @@ export type Resource = Row<'resources'>;
 export type Campaign = Row<'campaigns'>;
 export type Notification = Row<'notifications'>;
 export type Booking = Row<'bookings'>;
+export type Programme = Row<'programmes'>;
 
+/** A booking with its resource and the member who made it (staff see all members). */
 export type BookingWithResource = Booking & {
   resources: Pick<Resource, 'name' | 'type'> | null;
+  profiles: Pick<Profile, 'full_name' | 'contact_email'> | null;
 };
 
 /** A taken time slot. Deliberately has no member id. */
@@ -58,6 +61,8 @@ export interface DashboardSummary {
   expiringSoon: number;
   pendingBookings: number;
   bookingsThisMonth: number;
+  /** Pending + approved bookings this month, per active resource. */
+  bookingsByResource: { name: string; count: number }[];
   /** null unless the caller is an admin. */
   totalDonations: number | null;
   /** null unless the caller is an admin. */
@@ -128,6 +133,27 @@ export interface RenewMembershipRequest {
   tier: MembershipTier;
   /** 1 to 36. Extends from today if lapsed, otherwise from the current expiry. */
   months: number;
+}
+
+export interface CreateResourceRequest {
+  name: string;
+  type: ResourceType;
+  capacity: number;
+  description?: string;
+}
+
+export type UpdateResourceRequest = Partial<Omit<CreateResourceRequest, 'type'>> & { active?: boolean };
+
+export interface CreateProgrammeRequest {
+  title: string;
+  description?: string;
+  schedule?: string;
+}
+
+export type UpdateProgrammeRequest = Partial<CreateProgrammeRequest> & { active?: boolean };
+
+export interface UpdateRoleRequest {
+  role: AppRole;
 }
 
 export interface UpdateProfileRequest {

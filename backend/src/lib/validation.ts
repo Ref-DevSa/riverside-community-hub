@@ -32,6 +32,23 @@ export function positiveInt(value: unknown, field: string): number {
   return number;
 }
 
+/** Optional text: undefined stays undefined (field not sent), otherwise trimmed and length-checked. */
+export function optionalText(value: unknown, field: string, maxLength: number): string | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return '';
+  if (typeof value !== 'string') throw new ValidationError(`${field} must be text`);
+  if (value.trim().length > maxLength) {
+    throw new ValidationError(`${field} must be at most ${maxLength} characters`);
+  }
+  return value.trim();
+}
+
+export function optionalBoolean(value: unknown, field: string): boolean | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'boolean') throw new ValidationError(`${field} must be true or false`);
+  return value;
+}
+
 export function isoDate(value: unknown, field: string): string {
   if (typeof value !== 'string' || value.length === 0) {
     throw new ValidationError(`${field} must be a valid date`);

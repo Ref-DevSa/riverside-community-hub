@@ -19,6 +19,8 @@ import type { ApiResponse } from '../types.js';
 
 const router = Router();
 const MAX_BOOKING_HOURS = 24;
+// Members only ever see their own name here; staff see who made each booking.
+const BOOKING_COLUMNS = '*,resources(name,type),profiles(full_name,contact_email)' as const;
 const STAFF_STATUSES: readonly StaffBookingStatus[] = ['approved', 'rejected', 'cancelled'];
 const ALL_STATUSES: readonly BookingStatus[] = ['pending', ...STAFF_STATUSES];
 
@@ -37,7 +39,7 @@ router.get('/', async (req, res: ApiResponse<PagedResponse<BookingWithResource>>
 
   let query = db
     .from('bookings')
-    .select('*,resources(name,type)', { count: 'exact' })
+    .select(BOOKING_COLUMNS, { count: 'exact' })
     // Pending queue: oldest first. Everything else: newest first.
     .order('start_time', { ascending: status === 'pending' })
     .range(from, to);
@@ -81,7 +83,7 @@ router.post('/', async (req, res: ApiResponse<DataResponse<BookingWithResource>>
       end_time: endTime,
       status: 'pending'
     })
-    .select('*,resources(name,type)')
+    .select(BOOKING_COLUMNS)
     .single();
 
   if (error) return sendDbError(res, error);
@@ -109,7 +111,7 @@ router.patch('/:id/status', requireStaff, async (req, res: ApiResponse<DataRespo
     .from('bookings')
     .update({ status })
     .eq('id', id)
-    .select('*,resources(name,type)')
+    .select(BOOKING_COLUMNS)
     .single();
 
   if (error) return sendDbError(res, error);
@@ -133,7 +135,7 @@ router.patch('/:id/cancel', async (req, res: ApiResponse<DataResponse<BookingWit
     .update({ status: 'cancelled' })
     .eq('id', id)
     .eq('member_id', userId)
-    .select('*,resources(name,type)')
+    .select(BOOKING_COLUMNS)
     .single();
 
   if (error) return sendDbError(res, error);
