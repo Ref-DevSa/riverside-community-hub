@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useSession } from '../hooks/useSession';
+import { useProfile } from '../hooks/useProfile';
 import { LogoMark } from './Logo';
 import { NotificationBell } from './NotificationBell';
 import { ThemeToggle } from './ThemeToggle';
@@ -14,11 +15,32 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 
 export function Layout() {
   const { session, loading } = useSession();
+  const profile = useProfile(session);
+  const isStaff = profile?.role === 'staff' || profile?.role === 'admin';
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
 
-  // Also close it on back/forward navigation.
-  useEffect(() => setMenuOpen(false), [location.pathname]);
+  const mainRef = useRef<HTMLElement>(null);
+  const firstRender = useRef(true);
+
+  // On every navigation: close the menu, start at the top, and move focus to the
+  // new page so screen readers announce it (not on the first page load).
+  useEffect(() => {
+    setMenuOpen(false);
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    window.scrollTo(0, 0);
+    mainRef.current?.focus({ preventScroll: true });
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setMenuOpen(false);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -36,6 +58,11 @@ export function Layout() {
       {session && (
         <NavLink to="/dashboard" className={navClass}>
           Dashboard
+        </NavLink>
+      )}
+      {isStaff && (
+        <NavLink to="/admin" className={navClass}>
+          Manage
         </NavLink>
       )}
     </>
@@ -107,7 +134,7 @@ export function Layout() {
         )}
       </header>
 
-      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-10">
+      <main id="main" ref={mainRef} tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 focus:outline-none">
         <Outlet />
       </main>
 

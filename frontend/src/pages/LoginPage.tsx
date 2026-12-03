@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { inputClass, primaryButton } from '../components/ui';
 import { AuthShell } from '../components/AuthShell';
+import { authErrorMessage } from '../lib/authErrors';
 
 export function LoginPage() {
   const [email, setEmail] = useState('');
@@ -31,9 +32,8 @@ export function LoginPage() {
       // Supabase refuses login until the signup email has been verified.
       if (error.code === 'email_not_confirmed') {
         setUnverified(true);
-        return setError('Please verify your email address first. Use the link we emailed you when you signed up.');
       }
-      return setError(error.code === 'invalid_credentials' ? 'Incorrect email or password.' : error.message);
+      return setError(authErrorMessage(error));
     }
     navigate(from, { replace: true });
   }
@@ -45,7 +45,7 @@ export function LoginPage() {
       email: email.trim(),
       options: { emailRedirectTo: `${window.location.origin}/login` }
     });
-    setResendMessage(error ? error.message : `A new verification link has been sent to ${email.trim()}.`);
+    setResendMessage(error ? authErrorMessage(error) : `A new verification link has been sent to ${email.trim()}.`);
   }
 
   return (

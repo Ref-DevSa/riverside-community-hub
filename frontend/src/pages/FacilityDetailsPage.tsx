@@ -3,6 +3,9 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { errorMessage } from '../lib/format';
 import { useSession } from '../hooks/useSession';
+import { useProfile } from '../hooks/useProfile';
+import { usePageTitle } from '../hooks/usePageTitle';
+import { ExpiredNotice } from '../components/ExpiredNotice';
 import { AvailabilityWeek } from '../components/AvailabilityWeek';
 import { BookingForm } from '../components/BookingForm';
 import { ErrorMessage, Loading } from '../components/States';
@@ -13,10 +16,13 @@ export function FacilityDetailsPage() {
   const resourceId = Number(id);
   const location = useLocation();
   const { session } = useSession();
+  const profile = useProfile(session);
+  const expired = profile?.role === 'member' && profile.membership_status === 'expired';
   const [resource, setResource] = useState<Resource | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
+  usePageTitle(resource?.name ?? (error === 'Not found' ? 'Facility not found' : 'Facility'));
 
   const load = useCallback(async () => {
     if (!Number.isInteger(resourceId) || resourceId <= 0) {
@@ -75,7 +81,7 @@ export function FacilityDetailsPage() {
         </h2>
         {session ? (
           <div className="mt-4">
-            <BookingForm resourceId={resource.id} onBooked={() => setRefreshKey((k) => k + 1)} />
+            {expired ? <ExpiredNotice /> : <BookingForm resourceId={resource.id} onBooked={() => setRefreshKey((k) => k + 1)} />}
           </div>
         ) : (
           <p className="mt-3">

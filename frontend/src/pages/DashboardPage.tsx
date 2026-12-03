@@ -4,6 +4,8 @@ import { api } from '../lib/api';
 import { errorMessage, formatRange } from '../lib/format';
 import { AvailabilityWeek } from '../components/AvailabilityWeek';
 import { BookingForm } from '../components/BookingForm';
+import { ExpiredNotice } from '../components/ExpiredNotice';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { MembershipCard } from '../components/MembershipCard';
 import { ProfileForm } from '../components/ProfileForm';
 import { Pagination } from '../components/Pagination';
@@ -19,6 +21,8 @@ function canCancel(booking: BookingWithResource) {
 }
 
 export function DashboardPage() {
+  // Set straight away: the PageHeader only renders once the profile has loaded.
+  usePageTitle('Member dashboard');
   const [profile, setProfile] = useState<Profile | null>(null);
   const [resources, setResources] = useState<Resource[]>([]);
   const [pageError, setPageError] = useState('');
@@ -114,15 +118,19 @@ export function DashboardPage() {
           Request a booking
         </h2>
         <div className="mt-4">
-          <BookingForm
-            resources={resources}
-            resourceId={selectedResource}
-            onResourceChange={setSelectedResource}
-            onBooked={() => {
-              setPage(1);
-              setRefreshKey((k) => k + 1);
-            }}
-          />
+          {profile.role === 'member' && profile.membership_status === 'expired' ? (
+            <ExpiredNotice />
+          ) : (
+            <BookingForm
+              resources={resources}
+              resourceId={selectedResource}
+              onResourceChange={setSelectedResource}
+              onBooked={() => {
+                setPage(1);
+                setRefreshKey((k) => k + 1);
+              }}
+            />
+          )}
         </div>
       </section>
 

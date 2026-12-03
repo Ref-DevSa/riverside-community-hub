@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { inputClass, primaryButton } from '../components/ui';
 import { AuthShell } from '../components/AuthShell';
+import { authErrorMessage } from '../lib/authErrors';
 
 const PHONE_PATTERN = /^[+0-9 ()-]{7,30}$/;
 
@@ -37,7 +38,7 @@ export function SignupPage() {
     });
     setSubmitting(false);
 
-    if (error) return setError(error.message);
+    if (error) return setError(authErrorMessage(error));
     if (data.session) navigate('/dashboard');
     else setSentTo(email.trim());
   }
