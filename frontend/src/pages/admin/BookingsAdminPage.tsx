@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
 import { api } from '../../lib/api';
 import { errorMessage, formatDateTime, formatRange } from '../../lib/format';
 import { EmptyState, ErrorMessage, Loading } from '../../components/States';
@@ -43,6 +43,20 @@ export function BookingsAdminPage() {
     setNotice('');
   }
 
+  function onTabKey(event: KeyboardEvent<HTMLDivElement>) {
+    const index = TABS.findIndex((tab) => tab.status === status);
+    const next =
+      event.key === 'ArrowRight' ? (index + 1) % TABS.length
+      : event.key === 'ArrowLeft' ? (index - 1 + TABS.length) % TABS.length
+      : event.key === 'Home' ? 0
+      : event.key === 'End' ? TABS.length - 1
+      : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    changeTab(TABS[next].status);
+    document.getElementById(`tab-${TABS[next].status}`)?.focus();
+  }
+
   async function update(booking: BookingWithResource, next: StaffBookingStatus) {
     const name = booking.profiles?.full_name || 'this member';
     if (next !== 'approved' && !window.confirm(`${next === 'rejected' ? 'Reject' : 'Cancel'} the booking for ${name}?`)) {
@@ -63,13 +77,17 @@ export function BookingsAdminPage() {
 
   return (
     <Card title="Booking requests">
-      <div role="tablist" aria-label="Booking status" className="flex flex-wrap gap-2">
+      {/* ARIA tabs: one tab stop, arrow keys / Home / End move between tabs. */}
+      <div role="tablist" aria-label="Booking status" className="flex flex-wrap gap-2" onKeyDown={onTabKey}>
         {TABS.map((tab) => (
           <button
             key={tab.status}
+            id={`tab-${tab.status}`}
             type="button"
             role="tab"
             aria-selected={status === tab.status}
+            aria-controls="bookings-panel"
+            tabIndex={status === tab.status ? 0 : -1}
             onClick={() => changeTab(tab.status)}
             className={`rounded-full px-4 py-1.5 text-sm font-semibold ${
               status === tab.status ? 'bg-brand text-on-brand' : 'border border-line-strong text-ink-muted hover:bg-surface-muted'
@@ -80,7 +98,7 @@ export function BookingsAdminPage() {
         ))}
       </div>
 
-      <div role="tabpanel" className="mt-4 space-y-4">
+      <div role="tabpanel" id="bookings-panel" aria-labelledby={`tab-${status}`} tabIndex={0} className="mt-4 space-y-4 rounded-2xl">
         <Notice message={notice} />
         {error && <ErrorMessage message={error} onRetry={load} />}
         {!result && !error && <Loading label="Loading bookings…" />}

@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { RiverIllustration } from './RiverIllustration';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 /** Split card for login and signup: river art beside the form on wide screens. */
 export function AuthShell({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
+  usePageTitle(title);
   return (
     <div className="mx-auto grid max-w-5xl animate-rise overflow-hidden rounded-[2rem] border border-line bg-surface shadow-lift md:grid-cols-2">
       <div className="relative hidden min-h-[520px] md:block">

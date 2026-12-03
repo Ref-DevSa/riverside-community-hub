@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { RiverIllustration } from '../components/RiverIllustration';
 import { linkClass, primaryButton, secondaryButton } from '../components/ui';
 import type { Campaign, Programme, Resource } from '../types';
@@ -14,6 +15,7 @@ interface HomeData {
 }
 
 export function HomePage() {
+  usePageTitle();
   const [data, setData] = useState<HomeData>({ resources: null, programmes: null, campaign: undefined });
 
   // Each tile loads on its own, so one failing request does not blank the page.

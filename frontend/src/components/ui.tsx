@@ -1,5 +1,6 @@
 // Shared building blocks so every page uses the same buttons, cards and fields.
 import type { ReactNode } from 'react';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 export const inputClass =
   'w-full rounded-xl border border-line-strong bg-surface px-3.5 py-2.5 text-ink shadow-xs transition-colors placeholder:text-ink-muted hover:border-ink-muted';
@@ -21,6 +22,7 @@ export function PageHeader({
   children?: ReactNode;
   actions?: ReactNode;
 }) {
+  usePageTitle(title);
   return (
     <header className="flex animate-rise flex-wrap items-end justify-between gap-4">
       <div className="max-w-2xl">

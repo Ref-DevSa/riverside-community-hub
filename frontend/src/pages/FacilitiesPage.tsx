@@ -58,9 +58,8 @@ export function FacilitiesPage() {
                 <Link
                   to={`/facilities/${resource.id}`}
                   className="mt-5 inline-flex items-center gap-1 font-semibold text-brand-ink"
-                  aria-label={`View availability and book ${resource.name}`}
                 >
-                  View availability & book
+                  View availability & book<span className="sr-only"> {resource.name}</span>
                   <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">→</span>
                 </Link>
               </article>

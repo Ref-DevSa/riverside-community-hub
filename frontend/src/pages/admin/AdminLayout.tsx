@@ -1,4 +1,5 @@
-import { NavLink, Outlet, useOutletContext } from 'react-router-dom';
+import { useEffect } from 'react';
+import { NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom';
 import type { RoleContext } from '../../components/RequireRole';
 import { PageHeader } from '../../components/ui';
 
@@ -19,6 +20,13 @@ export function useAdminProfile() {
 export function AdminLayout() {
   const context = useOutletContext<RoleContext>();
   const isAdmin = context.profile.role === 'admin';
+  const { pathname } = useLocation();
+  const section = links.find((link) => (link.end ? pathname === link.to : pathname.startsWith(link.to)))?.label;
+
+  // Runs after the PageHeader's own title effect, so the tab names the section.
+  useEffect(() => {
+    document.title = `${section ?? 'Hub management'} · Hub management · Riverside Community Hub`;
+  }, [section]);
 
   return (
     <div className="space-y-8">
