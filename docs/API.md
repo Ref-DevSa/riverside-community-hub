@@ -78,6 +78,8 @@ Request:
 
 Bookings must start in the future and last at most 24 hours. The database exclusion constraint prevents overlapping pending/approved bookings and returns `409`.
 
+Members whose membership has expired cannot request bookings: the database refuses the request and the API returns `403` with `{ "error": "Your membership has expired. Please renew it at the front desk before booking." }`. Their existing bookings are kept, and they can book again once an admin renews the membership. Staff and admin accounts are not affected.
+
 ### PATCH `/bookings/:id/cancel`
 Cancels one of the caller's own upcoming `pending` or `approved` bookings. Returns `404` for someone else's booking and `403` for a past one. Cancelling an already-cancelled booking is a no-op.
 
