@@ -1,11 +1,13 @@
 import { Router } from 'express';
 import { pagination, sendDbError } from '../lib/validation.js';
 import { getAuth, requireAuth, requireStaff } from '../middleware/auth.js';
+import type { MemberListItem, PagedResponse } from '../../../shared/api.js';
+import type { ApiResponse } from '../types.js';
 
 const router = Router();
 router.use(requireAuth, requireStaff);
 
-router.get('/', async (req, res) => {
+router.get('/', async (req, res: ApiResponse<PagedResponse<MemberListItem>>) => {
   const { db } = getAuth(req);
   const { page, limit, from, to } = pagination(req);
   const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';

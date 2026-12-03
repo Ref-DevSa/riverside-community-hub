@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { publicDb } from '../lib/supabase.js';
 import { pagination, positiveInt, positiveNumber, sendDbError, sendValidationError } from '../lib/validation.js';
 import { getAuth, optionalAuth, requireAdmin, requireAuth } from '../middleware/auth.js';
+import type { CreateDonationResponse, DataResponse, DonationRecord, PagedResponse } from '../../../shared/api.js';
+import type { ApiResponse } from '../types.js';
 
 const router = Router();
 const MAX_DONATION = 1_000_000;
@@ -9,7 +11,7 @@ const EXPORT_PAGE_SIZE = 1000;
 
 // Public: anyone can donate. Signed-in donors are linked to their profile;
 // the database rejects a donor_id that is not the caller's own.
-router.post('/', optionalAuth, async (req, res) => {
+router.post('/', optionalAuth, async (req, res: ApiResponse<DataResponse<CreateDonationResponse>>) => {
   let amount: number;
   let campaignId: number;
   try {
@@ -38,7 +40,7 @@ router.post('/', optionalAuth, async (req, res) => {
   res.status(201).json({ data: { amount, campaignId, recurringPledge } });
 });
 
-router.get('/', requireAuth, requireAdmin, async (req, res) => {
+router.get('/', requireAuth, requireAdmin, async (req, res: ApiResponse<PagedResponse<DonationRecord>>) => {
   const { db } = getAuth(req);
   const { page, limit, from, to } = pagination(req);
 
@@ -74,8 +76,8 @@ router.get('/export.csv', requireAuth, requireAdmin, async (req, res) => {
     if (error) return sendDbError(res, error);
 
     for (const row of data ?? []) {
-      const campaign = (row.campaigns as unknown as { title: string } | null)?.title;
-      const donor = (row.profiles as unknown as { full_name: string } | null)?.full_name ?? 'Anonymous';
+      const campaign = row.campaigns?.title;
+      const donor = row.profiles?.full_name ?? 'Anonymous';
       lines.push(
         [row.id, row.amount, campaign, donor, row.recurring_pledge, row.created_at].map(csvCell).join(',')
       );

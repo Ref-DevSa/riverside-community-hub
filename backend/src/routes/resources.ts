@@ -1,11 +1,13 @@
 import { Router } from 'express';
 import { publicDb } from '../lib/supabase.js';
 import { isoDate, positiveInt, sendDbError, sendValidationError, ValidationError } from '../lib/validation.js';
+import type { AvailabilityResponse, DataResponse, Resource } from '../../../shared/api.js';
+import type { ApiResponse } from '../types.js';
 
 const router = Router();
 const MAX_RANGE_DAYS = 62;
 
-router.get('/', async (_req, res) => {
+router.get('/', async (_req, res: ApiResponse<DataResponse<Resource[]>>) => {
   const { data, error } = await publicDb
     .from('resources')
     .select('*')
@@ -18,7 +20,7 @@ router.get('/', async (_req, res) => {
 
 // Busy slots for one resource between ?from and ?to (default: next 14 days).
 // Uses a database function that returns times and status only, never who booked.
-router.get('/:id/availability', async (req, res) => {
+router.get('/:id/availability', async (req, res: ApiResponse<AvailabilityResponse>) => {
   let id: number;
   let from: string;
   let to: string;

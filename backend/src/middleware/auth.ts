@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { createUserClient, publicDb } from '../lib/supabase.js';
-import type { AppRole, AuthContext } from '../types.js';
+import type { AuthContext } from '../types.js';
 
 function bearerToken(req: Request): string | null {
   const header = req.headers.authorization;
@@ -19,7 +19,7 @@ async function resolveAuth(token: string): Promise<AuthContext | null> {
     .single();
 
   if (profileError || !profile) return null;
-  return { userId: data.user.id, role: profile.role as AppRole, db };
+  return { userId: data.user.id, role: profile.role, db };
 }
 
 /** Rejects the request unless it carries a valid Supabase session. */

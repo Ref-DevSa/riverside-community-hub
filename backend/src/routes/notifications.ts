@@ -1,12 +1,14 @@
 import { Router } from 'express';
 import { positiveInt, sendDbError, sendValidationError } from '../lib/validation.js';
 import { getAuth, requireAuth } from '../middleware/auth.js';
+import type { DataResponse, Notification } from '../../../shared/api.js';
+import type { ApiResponse } from '../types.js';
 
 const router = Router();
 router.use(requireAuth);
 
 // RLS limits rows to the caller's own notifications.
-router.get('/', async (req, res) => {
+router.get('/', async (req, res: ApiResponse<DataResponse<Notification[]>>) => {
   const { db } = getAuth(req);
 
   const { data, error } = await db
@@ -19,7 +21,7 @@ router.get('/', async (req, res) => {
   res.json({ data });
 });
 
-router.patch('/:id/read', async (req, res) => {
+router.patch('/:id/read', async (req, res: ApiResponse<DataResponse<Notification>>) => {
   const { db } = getAuth(req);
 
   let id: number;

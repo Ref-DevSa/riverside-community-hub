@@ -1,11 +1,13 @@
 import { Router } from 'express';
 import { requiredString, sendDbError, sendValidationError, ValidationError } from '../lib/validation.js';
 import { getAuth, requireAuth } from '../middleware/auth.js';
+import type { DataResponse, Profile } from '../../../shared/api.js';
+import type { ApiResponse } from '../types.js';
 
 const router = Router();
 router.use(requireAuth);
 
-router.get('/me', async (req, res) => {
+router.get('/me', async (req, res: ApiResponse<DataResponse<Profile>>) => {
   const { db, userId } = getAuth(req);
 
   const { data, error } = await db
@@ -20,7 +22,7 @@ router.get('/me', async (req, res) => {
 
 // Members may change their name and phone only; role and tier changes are
 // rejected by the profiles_guard_update trigger.
-router.patch('/me', async (req, res) => {
+router.patch('/me', async (req, res: ApiResponse<DataResponse<Profile>>) => {
   const { db, userId } = getAuth(req);
 
   let fullName: string;

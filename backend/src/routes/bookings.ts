@@ -8,15 +8,17 @@ import {
   ValidationError
 } from '../lib/validation.js';
 import { getAuth, requireAuth, requireStaff } from '../middleware/auth.js';
+import type { BookingWithResource, DataResponse, PagedResponse, StaffBookingStatus } from '../../../shared/api.js';
+import type { ApiResponse } from '../types.js';
 
 const router = Router();
 const MAX_BOOKING_HOURS = 24;
-const STAFF_STATUSES = ['approved', 'rejected', 'cancelled'] as const;
+const STAFF_STATUSES: readonly StaffBookingStatus[] = ['approved', 'rejected', 'cancelled'];
 
 router.use(requireAuth);
 
 // Members see their own bookings (enforced by RLS); staff/admin see all.
-router.get('/', async (req, res) => {
+router.get('/', async (req, res: ApiResponse<PagedResponse<BookingWithResource>>) => {
   const { db } = getAuth(req);
   const { page, limit, from, to } = pagination(req);
 
@@ -30,7 +32,7 @@ router.get('/', async (req, res) => {
   res.json({ data, page, limit, total: count ?? 0 });
 });
 
-router.post('/', async (req, res) => {
+router.post('/', async (req, res: ApiResponse<DataResponse<BookingWithResource>>) => {
   const { db, userId } = getAuth(req);
 
   let resourceId: number;
@@ -70,7 +72,7 @@ router.post('/', async (req, res) => {
 
 // Status transitions are validated again by the bookings_guard_update trigger,
 // and the member notification is written by the bookings_notify_status trigger.
-router.patch('/:id/status', requireStaff, async (req, res) => {
+router.patch('/:id/status', requireStaff, async (req, res: ApiResponse<DataResponse<BookingWithResource>>) => {
   const { db } = getAuth(req);
 
   let id: number;
