@@ -72,6 +72,15 @@ export interface AvailabilityResponse extends DataResponse<BusySlot[]> {
   to: string;
 }
 
+export interface NotificationsResponse extends DataResponse<Notification[]> {
+  /** Unread notifications in total, not just in this page. */
+  unread: number;
+}
+
+export interface MarkAllReadResponse {
+  updated: number;
+}
+
 export interface HealthResponse {
   status: 'ok';
   service: string;

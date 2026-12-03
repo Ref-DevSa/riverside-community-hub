@@ -18,6 +18,19 @@ router.get('/', async (_req, res: ApiResponse<DataResponse<Resource[]>>) => {
   res.json({ data });
 });
 
+router.get('/:id', async (req, res: ApiResponse<DataResponse<Resource>>) => {
+  let id: number;
+  try {
+    id = positiveInt(req.params.id, 'resource id');
+  } catch (error) {
+    return sendValidationError(res, error);
+  }
+
+  const { data, error } = await publicDb.from('resources').select('*').eq('id', id).single();
+  if (error) return sendDbError(res, error);
+  res.json({ data });
+});
+
 // Busy slots for one resource between ?from and ?to (default: next 14 days).
 // Uses a database function that returns times and status only, never who booked.
 router.get('/:id/availability', async (req, res: ApiResponse<AvailabilityResponse>) => {
