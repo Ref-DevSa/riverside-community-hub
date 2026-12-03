@@ -10,6 +10,9 @@ Returns API health.
 ### GET `/resources`
 Returns active resources.
 
+### GET `/resources/:id`
+Returns one active resource, or `404`.
+
 ### GET `/resources/:id/availability?from=&to=`
 Returns busy slots (`start_time`, `end_time`, `status`) for pending/approved bookings. Never includes who booked.
 `from` defaults to now, `to` to 14 days later; the range can be at most 62 days.
@@ -47,8 +50,10 @@ Returns the current member profile.
 ### PATCH `/profile/me`
 Updates the current member profile.
 
-### GET `/bookings?page=1&limit=10`
+### GET `/bookings?page=1&limit=10&mine=true&status=pending`
 Members receive only their own bookings. Staff/admin can see all bookings.
+`mine=true` limits the list to the caller's own bookings (used by the member dashboard for staff too).
+`status` filters by `pending`, `approved`, `rejected` or `cancelled`; the pending list is sorted oldest first.
 
 ### POST `/bookings`
 Request:
@@ -62,11 +67,20 @@ Request:
 
 Bookings must start in the future and last at most 24 hours. The database exclusion constraint prevents overlapping pending/approved bookings and returns `409`.
 
+### PATCH `/bookings/:id/cancel`
+Cancels one of the caller's own upcoming `pending` or `approved` bookings. Returns `404` for someone else's booking and `403` for a past one. Cancelling an already-cancelled booking is a no-op.
+
 ### GET `/notifications`
-Returns current-user notifications.
+Returns the latest 20 notifications and the total unread count:
+```json
+{ "data": [{ "id": 1, "message": "Your booking for Meeting Room on 08 Dec 2026 09:00 is now approved.", "read": false, "created_at": "..." }], "unread": 1 }
+```
 
 ### PATCH `/notifications/:id/read`
-Marks a notification as read.
+Marks one notification as read.
+
+### PATCH `/notifications/read-all`
+Marks all of the caller's notifications as read. Returns `{ "data": { "updated": 3 } }`.
 
 ## Staff routes
 
