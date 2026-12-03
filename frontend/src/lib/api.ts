@@ -16,6 +16,7 @@ import type {
   NotificationsResponse,
   PagedResponse,
   Profile,
+  RenewMembershipRequest,
   Resource,
   StaffBookingStatus,
   UpdateBookingStatusRequest,
@@ -89,5 +90,7 @@ export const api = {
   profile: () => request<DataResponse<Profile>>('/profile/me'),
   updateProfile: (payload: UpdateProfileRequest) =>
     request<DataResponse<Profile>>('/profile/me', json('PATCH', payload)),
+  renewMembership: (memberId: string, payload: RenewMembershipRequest) =>
+    request<DataResponse<MemberListItem>>(`/members/${memberId}/renew`, json('POST', payload)),
   dashboard: () => request<DataResponse<DashboardSummary>>('/dashboard/summary')
 };

@@ -3,7 +3,7 @@ import { api } from '../lib/api';
 import type { BookingWithResource, DashboardSummary, MemberListItem, StaffBookingStatus } from '../types';
 
 export function AdminPage() {
-  const [summary, setSummary] = useState<DashboardSummary>({ activeMembers: 0, pendingBookings: 0, bookingsThisMonth: 0, totalDonations: null, donationCount: null });
+  const [summary, setSummary] = useState<DashboardSummary>({ activeMembers: 0, expiringSoon: 0, pendingBookings: 0, bookingsThisMonth: 0, totalDonations: null, donationCount: null });
   const [bookings, setBookings] = useState<BookingWithResource[]>([]);
   const [members, setMembers] = useState<MemberListItem[]>([]);
   const [search, setSearch] = useState('');

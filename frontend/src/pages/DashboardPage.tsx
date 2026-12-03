@@ -3,6 +3,8 @@ import { api } from '../lib/api';
 import { errorMessage, formatRange } from '../lib/format';
 import { AvailabilityWeek } from '../components/AvailabilityWeek';
 import { BookingForm } from '../components/BookingForm';
+import { MembershipCard } from '../components/MembershipCard';
+import { ProfileForm } from '../components/ProfileForm';
 import { Pagination } from '../components/Pagination';
 import { StatusBadge } from '../components/StatusBadge';
 import { EmptyState, ErrorMessage, Loading } from '../components/States';
@@ -91,10 +93,10 @@ export function DashboardPage() {
     <div className="space-y-7">
       <div>
         <h1 className="text-3xl font-bold">Member dashboard</h1>
-        <p className="mt-2 text-slate-600">
-          Welcome, {profile.full_name || 'member'}. Membership: <span className="capitalize">{profile.membership_tier}</span>.
-        </p>
+        <p className="mt-2 text-slate-600">Welcome, {profile.full_name || 'member'}.</p>
       </div>
+
+      <MembershipCard profile={profile} />
 
       <section aria-labelledby="book-heading" className="rounded-2xl bg-white p-6 shadow-sm">
         <h2 id="book-heading" className="text-xl font-bold">
@@ -166,6 +168,8 @@ export function DashboardPage() {
           <Pagination page={page} limit={PAGE_SIZE} total={total} onPageChange={setPage} label="My bookings pages" />
         </div>
       </section>
+
+      <ProfileForm profile={profile} onSaved={setProfile} />
     </div>
   );
 }
