@@ -45,10 +45,18 @@ Send:
 `Authorization: Bearer <supabase-access-token>`
 
 ### GET `/profile/me`
-Returns the current member profile.
+Returns the current member profile, including membership fields:
+```json
+{ "data": { "full_name": "Lerato Dlamini", "phone": "071 234 5678", "membership_tier": "free", "joined_at": "...", "membership_expires_at": "2027-12-03T...", "membership_status": "active" } }
+```
+`membership_status` is computed by the database: `active`, `expiring_soon` (expires within 30 days) or `expired`.
 
 ### PATCH `/profile/me`
-Updates the current member profile.
+Updates the caller's name and phone. Role, tier, expiry and email can only be changed by an admin.
+```json
+{ "fullName": "Lerato Dlamini", "phone": "071 234 5678" }
+```
+`phone` is optional; send `null` or `""` to clear it.
 
 ### GET `/bookings?page=1&limit=10&mine=true&status=pending`
 Members receive only their own bookings. Staff/admin can see all bookings.
@@ -85,7 +93,7 @@ Marks all of the caller's notifications as read. Returns `{ "data": { "updated":
 ## Staff routes
 
 ### GET `/members?search=&page=1&limit=10`
-Paginated member directory. `search` matches name or email.
+Paginated member directory. `search` matches name or email. Each member includes `membership_expires_at` and `membership_status`.
 
 ### PATCH `/bookings/:id/status`
 Request:
@@ -97,10 +105,17 @@ Allowed transitions: `pending` → `approved` / `rejected` / `cancelled`, and `a
 The member is notified automatically by a database trigger.
 
 ### GET `/dashboard/summary`
-Returns `activeMembers`, `pendingBookings`, `bookingsThisMonth`, `totalDonations` and `donationCount`.
+Returns `activeMembers` (membership not expired), `expiringSoon`, `pendingBookings`, `bookingsThisMonth`, `totalDonations` and `donationCount`.
 The two donation fields are `null` for staff and filled in for admins.
 
 ## Admin routes
+
+### POST `/members/:id/renew`
+Manual membership renewal (no payment gateway). Sets the tier and extends the membership from today if it has lapsed, otherwise from its current expiry date. The member gets an in-app notification.
+```json
+{ "tier": "standard", "months": 12 }
+```
+`tier` is `free`, `standard` or `family`; `months` is a whole number from 1 to 36. Returns the updated member, `404` for an unknown member.
 
 ### GET `/donations?page=1&limit=10`
 Paginated donation list with campaign title and donor name.
