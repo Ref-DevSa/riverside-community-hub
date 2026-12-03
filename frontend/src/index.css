@@ -1,23 +1,219 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/fraunces";
+
+/* ---------------------------------------------------------------------------
+ * Riverside design tokens
+ *
+ * Token layering follows BoardUI's open-source theme (MIT, github.com/BoardUI/boardui):
+ *   :root { ... }       semantic tokens for the light "warm community" theme
+ *   .dark { ... }       the same tokens for the "midnight" theme
+ *   @theme inline {..}  re-exported so they become Tailwind utilities
+ *                       (bg-surface, text-ink-muted, border-line, ...)
+ * Components only use the semantic names, so both themes come from one set of
+ * class names. Every text pair is checked for at least 4.5:1 contrast (WCAG AA).
+ * --------------------------------------------------------------------------- */
+
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-  color: #172033;
-  background: #f7f9fc;
+  color-scheme: light;
+
+  --canvas: #faf6ee;          /* warm cream page */
+  --surface: #ffffff;         /* cards */
+  --surface-muted: #f4eee3;   /* insets, hover */
+  --ink: #1b2422;             /* body text, 14.7:1 on canvas */
+  --ink-muted: #56615d;       /* secondary text, 5.6:1 on surface-muted */
+  --line: #e7dfd0;            /* dividers */
+  --line-strong: #8f8470;     /* form control borders, >= 3:1 */
+
+  --brand: #0f5f63;           /* river teal: primary buttons */
+  --brand-hover: #0b4b4e;
+  --on-brand: #ffffff;
+  --brand-ink: #0d5256;       /* teal text and links */
+  --brand-soft: #e2f0ee;      /* teal tint */
+
+  --sun: #f2b134;             /* warm accent, decorative only */
+  --sun-soft: #fdf0d3;
+  --sun-ink: #7a4f00;
+
+  --success-soft: #dcf3e6;
+  --success-ink: #14532d;
+  --success-strong: #15803d;
+  --warning-soft: #fdf0d3;
+  --warning-ink: #713f12;
+  --danger-soft: #fde8e6;
+  --danger-ink: #991b1b;
+  --danger-line: #f3b9b3;
+  --danger-strong: #b91c1c;
+
+  --chart-series: #00959a;    /* validated for the bar chart on white */
+  --focus: #0f5f63;
+  --shadow-color: 32 24 12;
 }
 
-body {
-  margin: 0;
-  min-width: 320px;
+.dark {
+  color-scheme: dark;
+
+  --canvas: #0a1020;          /* midnight navy */
+  --surface: #111a2e;
+  --surface-muted: #172238;
+  --ink: #e9edf5;
+  --ink-muted: #a4aec3;
+  --line: #24304a;
+  --line-strong: #63718f;
+
+  --brand: #4fc3c0;
+  --brand-hover: #6fd3cf;
+  --on-brand: #04201f;
+  --brand-ink: #7fd8d4;
+  --brand-soft: #12313a;
+
+  --sun: #f5c15a;
+  --sun-soft: #3a2e12;
+  --sun-ink: #f8d58a;
+
+  --success-soft: #11321f;
+  --success-ink: #86efac;
+  --success-strong: #22c55e;
+  --warning-soft: #3a2e12;
+  --warning-ink: #fcd34d;
+  --danger-soft: #3b1518;
+  --danger-ink: #fca5a5;
+  --danger-line: #7f2a2a;
+  --danger-strong: #ef4444;
+
+  --chart-series: #10aaa6;    /* validated for the bar chart on the midnight surface */
+  --focus: #7fd8d4;
+  --shadow-color: 0 0 0;
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-on-brand: var(--on-brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-sun: var(--sun);
+  --color-sun-soft: var(--sun-soft);
+  --color-sun-ink: var(--sun-ink);
+  --color-success-soft: var(--success-soft);
+  --color-success-ink: var(--success-ink);
+  --color-success-strong: var(--success-strong);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-ink: var(--warning-ink);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-line: var(--danger-line);
+  --color-danger-strong: var(--danger-strong);
+  --color-chart-series: var(--chart-series);
+  --color-focus: var(--focus);
 }
 
-button {
-  cursor: pointer;
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
+
+  /* Softer, warmer shadows than Tailwind's defaults. */
+  --shadow-card: 0 1px 2px rgb(var(--shadow-color) / 0.05), 0 8px 24px -12px rgb(var(--shadow-color) / 0.18);
+  --shadow-lift: 0 2px 4px rgb(var(--shadow-color) / 0.06), 0 18px 40px -18px rgb(var(--shadow-color) / 0.32);
+
+  --animate-rise: rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-pop: pop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+
+@layer base {
+  /* Tailwind v4 borders default to currentColor; use the soft divider colour. */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--line);
+  }
+
+  html {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  button, input, select, textarea {
+    font: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  /* Form controls need 3:1 against their background, stronger than dividers. */
+  input, select, textarea {
+    color: var(--ink);
+    background-color: var(--surface);
+    border-color: var(--line-strong);
+    accent-color: var(--brand);
+  }
+
+  ::placeholder {
+    color: var(--ink-muted);
+    opacity: 1;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--brand-soft);
+    color: var(--ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+@keyframes drift {
+  from { transform: translateX(-12px); }
+  to { transform: translateX(12px); }
+}
+
+@keyframes twinkle {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
 }
