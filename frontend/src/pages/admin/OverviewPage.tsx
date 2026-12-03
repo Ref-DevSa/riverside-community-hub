@@ -76,12 +76,12 @@ function Stat({
   link?: { to: string; text: string };
 }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <p className="text-sm text-slate-600">{label}</p>
-      <p className="mt-2 text-3xl font-bold tabular-nums text-slate-900">{value}</p>
-      {detail && <p className="mt-1 text-sm text-slate-600">{detail}</p>}
+    <div className="rounded-3xl border border-line bg-surface p-5 shadow-card">
+      <p className="text-sm text-ink-muted">{label}</p>
+      <p className="mt-2 text-3xl font-bold tabular-nums text-ink">{value}</p>
+      {detail && <p className="mt-1 text-sm text-ink-muted">{detail}</p>}
       {link && (
-        <Link to={link.to} className="mt-2 inline-block text-sm font-semibold text-slate-900 underline">
+        <Link to={link.to} className="mt-2 inline-block text-sm font-semibold text-ink underline">
           {link.text}
         </Link>
       )}

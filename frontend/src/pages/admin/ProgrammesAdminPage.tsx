@@ -3,7 +3,7 @@ import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/format';
 import { EmptyState, ErrorMessage, Loading } from '../../components/States';
 import type { Programme } from '../../types';
-import { ActiveBadge, Card, Field, inputClass, Notice, primaryButton, secondaryButton } from './ui';
+import { ActiveBadge, Card, Field, inputClass, Notice, primaryButton, secondaryButton } from '../../components/ui';
 
 interface Draft {
   title: string;
@@ -51,14 +51,14 @@ export function ProgrammesAdminPage() {
   return (
     <div className="space-y-8">
       <Card title="Programmes">
-        <p className="text-sm text-slate-600">Active programmes are listed on the public home page.</p>
+        <p className="text-sm text-ink-muted">Active programmes are listed on the public home page.</p>
         <div className="mt-4 space-y-4">
           <Notice message={notice} />
           {error && <ErrorMessage message={error} onRetry={load} />}
           {!programmes && !error && <Loading label="Loading programmes…" />}
           {programmes && programmes.length === 0 && <EmptyState>No programmes yet. Add the first one below.</EmptyState>}
           {programmes && programmes.length > 0 && (
-            <ul className="divide-y divide-slate-200">
+            <ul className="divide-y divide-line">
               {programmes.map((programme) => (
                 <li key={programme.id} className="py-4">
                   {editingId === programme.id ? (
@@ -77,8 +77,8 @@ export function ProgrammesAdminPage() {
                         <h3 className="font-semibold">
                           {programme.title} <ActiveBadge active={programme.active} />
                         </h3>
-                        {programme.schedule && <p className="text-sm text-slate-700">{programme.schedule}</p>}
-                        {programme.description && <p className="mt-1 text-sm text-slate-600">{programme.description}</p>}
+                        {programme.schedule && <p className="text-sm text-ink-muted">{programme.schedule}</p>}
+                        {programme.description && <p className="mt-1 text-sm text-ink-muted">{programme.description}</p>}
                       </div>
                       <div className="flex gap-2">
                         <button type="button" onClick={() => setEditingId(programme.id)} className={secondaryButton}>
@@ -153,7 +153,7 @@ function ProgrammeForm({
       <Field label="Description">
         <textarea rows={2} maxLength={1000} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} className={inputClass} />
       </Field>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger-ink">{error}</p>}
       <div className="flex gap-2">
         <button type="submit" disabled={saving} className={primaryButton}>
           {saving ? 'Saving…' : submitLabel}

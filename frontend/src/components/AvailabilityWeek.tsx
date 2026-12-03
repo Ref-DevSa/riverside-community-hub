@@ -56,9 +56,9 @@ export function AvailabilityWeek({ resourceId, refreshKey = 0 }: AvailabilityWee
   }
 
   return (
-    <section aria-labelledby="availability-heading" className="rounded-2xl bg-white p-6 shadow-sm">
+    <section aria-labelledby="availability-heading" className="rounded-3xl border border-line bg-surface p-6 shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="availability-heading" className="text-xl font-bold">
+        <h2 id="availability-heading" className="font-display text-2xl font-semibold">
           Availability
         </h2>
         <div className="flex items-center gap-2 text-sm">
@@ -66,20 +66,20 @@ export function AvailabilityWeek({ resourceId, refreshKey = 0 }: AvailabilityWee
             type="button"
             onClick={() => setWeekStart(addDays(weekStart, -7))}
             disabled={weekStart.getTime() <= thisWeek.getTime()}
-            className="rounded-lg border px-3 py-2 font-semibold hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg border px-3 py-2 font-semibold hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
           >
             ← Previous week
           </button>
           <button
             type="button"
             onClick={() => setWeekStart(addDays(weekStart, 7))}
-            className="rounded-lg border px-3 py-2 font-semibold hover:bg-slate-100"
+            className="rounded-lg border px-3 py-2 font-semibold hover:bg-surface-muted"
           >
             Next week →
           </button>
         </div>
       </div>
-      <p className="mt-2 text-sm text-slate-600" aria-live="polite">
+      <p className="mt-2 text-sm text-ink-muted" aria-live="polite">
         {formatDay(weekStart)} – {formatDay(addDays(weekEnd, -1))}. Times not listed are free.
       </p>
 
@@ -98,21 +98,21 @@ export function AvailabilityWeek({ resourceId, refreshKey = 0 }: AvailabilityWee
             return (
               <li
                 key={day.toISOString()}
-                className={`rounded-xl border p-3 ${isToday ? 'border-emerald-600' : 'border-slate-200'}`}
+                className={`rounded-xl border p-3 ${isToday ? 'border-brand' : 'border-line'}`}
               >
                 <h3 className="text-sm font-semibold">
                   {formatDay(day)}
-                  {isToday && <span className="ml-1 text-emerald-800">(today)</span>}
+                  {isToday && <span className="ml-1 text-success-ink">(today)</span>}
                 </h3>
                 {daySlots.length === 0 ? (
-                  <p className="mt-2 text-sm text-emerald-800">Free all day</p>
+                  <p className="mt-2 text-sm text-success-ink">Free all day</p>
                 ) : (
                   <ul className="mt-2 space-y-1">
                     {daySlots.map((slot) => (
                       <li
                         key={`${slot.start_time}-${slot.status}`}
                         className={`rounded-md px-2 py-1 text-sm ${
-                          slot.status === 'approved' ? 'bg-slate-800 text-white' : 'bg-amber-100 text-amber-900'
+                          slot.status === 'approved' ? 'bg-brand text-on-brand' : 'bg-warning-soft text-warning-ink'
                         }`}
                       >
                         {formatTime(slot.from)}–{formatTime(slot.to)}{' '}

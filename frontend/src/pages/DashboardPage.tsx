@@ -8,8 +8,9 @@ import { MembershipCard } from '../components/MembershipCard';
 import { ProfileForm } from '../components/ProfileForm';
 import { Pagination } from '../components/Pagination';
 import { StatusBadge } from '../components/StatusBadge';
-import { EmptyState, ErrorMessage, Loading } from '../components/States';
+import { ErrorMessage, Loading } from '../components/States';
 import type { BookingWithResource, Profile, Resource } from '../types';
+import { PageHeader, primaryButton } from '../components/ui';
 
 const PAGE_SIZE = 10;
 
@@ -91,23 +92,25 @@ export function DashboardPage() {
   if (pageError || !profile) return <ErrorMessage message={pageError || 'Could not load your dashboard'} onRetry={loadPage} />;
 
   return (
-    <div className="space-y-7">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold">Member dashboard</h1>
-          <p className="mt-2 text-slate-600">Welcome, {profile.full_name || 'member'}.</p>
-        </div>
-        {(profile.role === 'staff' || profile.role === 'admin') && (
-          <Link to="/admin" className="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-700">
-            Open hub management
-          </Link>
-        )}
-      </div>
+    <div className="space-y-8">
+      <PageHeader
+        eyebrow="Your hub"
+        title="Member dashboard"
+        actions={
+          (profile.role === 'staff' || profile.role === 'admin') && (
+            <Link to="/admin" className={primaryButton}>
+              Open hub management
+            </Link>
+          )
+        }
+      >
+        <p>Welcome, {profile.full_name || 'member'}.</p>
+      </PageHeader>
 
       <MembershipCard profile={profile} />
 
-      <section aria-labelledby="book-heading" className="rounded-2xl bg-white p-6 shadow-sm">
-        <h2 id="book-heading" className="text-xl font-bold">
+      <section aria-labelledby="book-heading" className="rounded-3xl border border-line bg-surface p-6 shadow-card">
+        <h2 id="book-heading" className="font-display text-2xl font-semibold">
           Request a booking
         </h2>
         <div className="mt-4">
@@ -126,12 +129,12 @@ export function DashboardPage() {
       {selectedResource && <AvailabilityWeek resourceId={selectedResource} refreshKey={refreshKey} />}
 
       <section aria-labelledby="my-bookings-heading">
-        <h2 id="my-bookings-heading" className="text-xl font-bold">
+        <h2 id="my-bookings-heading" className="font-display text-2xl font-semibold">
           My bookings
         </h2>
-        <div aria-live="polite">{notice && <p className="mt-2 text-emerald-800">{notice}</p>}</div>
+        <div aria-live="polite">{notice && <p className="mt-2 text-success-ink">{notice}</p>}</div>
 
-        <div className="mt-4 overflow-hidden rounded-2xl bg-white shadow-sm">
+        <div className="mt-4 overflow-hidden rounded-3xl border border-line bg-surface shadow-card">
           {loadingBookings && (
             <div className="px-6">
               <Loading label="Loading your bookings…" />
@@ -143,9 +146,7 @@ export function DashboardPage() {
             </div>
           )}
           {!loadingBookings && !bookingsError && bookings.length === 0 && (
-            <div className="px-6">
-              <EmptyState>No bookings yet. Choose a resource above to make your first request.</EmptyState>
-            </div>
+            <p className="px-6 py-8 text-center text-ink-muted">No bookings yet. Choose a resource above to make your first request.</p>
           )}
 
           {!loadingBookings && bookings.length > 0 && (
@@ -154,7 +155,7 @@ export function DashboardPage() {
                 <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 p-5">
                   <div>
                     <p className="font-semibold">{b.resources?.name ?? `Resource #${b.resource_id}`}</p>
-                    <p className="text-sm text-slate-600">{formatRange(b.start_time, b.end_time)}</p>
+                    <p className="text-sm text-ink-muted">{formatRange(b.start_time, b.end_time)}</p>
                   </div>
                   <div className="flex items-center gap-3">
                     <StatusBadge status={b.status} />
@@ -163,7 +164,7 @@ export function DashboardPage() {
                         type="button"
                         onClick={() => cancel(b)}
                         disabled={cancelling === b.id}
-                        className="rounded-lg border px-3 py-1 text-sm font-semibold hover:bg-slate-100 disabled:opacity-60"
+                        className="rounded-lg border px-3 py-1 text-sm font-semibold hover:bg-surface-muted disabled:opacity-60"
                       >
                         {cancelling === b.id ? 'Cancelling…' : 'Cancel'}
                       </button>

@@ -3,7 +3,7 @@ import { api } from '../../lib/api';
 import { errorMessage } from '../../lib/format';
 import { EmptyState, ErrorMessage, Loading } from '../../components/States';
 import type { Resource, ResourceType } from '../../types';
-import { ActiveBadge, Card, Field, inputClass, Notice, primaryButton, secondaryButton, Table } from './ui';
+import { ActiveBadge, Card, Field, inputClass, Notice, primaryButton, secondaryButton, Table } from '../../components/ui';
 
 interface Draft {
   name: string;
@@ -65,7 +65,7 @@ export function ResourcesAdminPage() {
               {resources.map((resource) =>
                 editingId === resource.id ? (
                   <tr key={resource.id}>
-                    <td colSpan={5} className="bg-slate-50 p-4">
+                    <td colSpan={5} className="bg-surface-muted p-4">
                       <ResourceForm
                         initial={resource}
                         submitLabel="Save changes"
@@ -85,7 +85,7 @@ export function ResourcesAdminPage() {
                   <tr key={resource.id} className="align-top">
                     <td className="py-3 pr-4">
                       <p className="font-semibold">{resource.name}</p>
-                      <p className="max-w-md text-slate-600">{resource.description}</p>
+                      <p className="max-w-md text-ink-muted">{resource.description}</p>
                     </td>
                     <td className="py-3 pr-4 capitalize">{resource.type}</td>
                     <td className="py-3 pr-4 tabular-nums">{resource.capacity}</td>
@@ -190,7 +190,7 @@ function ResourceForm({
       <Field label="Description">
         <textarea rows={2} maxLength={1000} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} className={inputClass} />
       </Field>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger-ink">{error}</p>}
       <div className="flex gap-2">
         <button type="submit" disabled={saving} className={primaryButton}>
           {saving ? 'Saving…' : submitLabel}

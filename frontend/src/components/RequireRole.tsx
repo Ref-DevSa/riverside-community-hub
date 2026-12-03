@@ -40,8 +40,8 @@ export function RequireRole({ roles }: { roles: AppRole[] }) {
   if (!roles.includes(profile.role)) {
     return (
       <div>
-        <h1 className="text-3xl font-bold">No access</h1>
-        <p className="mt-3 text-slate-700">
+        <h1 className="font-display text-4xl font-semibold tracking-tight">No access</h1>
+        <p className="mt-3 text-ink-muted">
           This page is for Riverside {roles.includes('staff') ? 'staff' : 'administrators'} only.{' '}
           <Link to="/dashboard" className="font-semibold underline">
             Go to your dashboard

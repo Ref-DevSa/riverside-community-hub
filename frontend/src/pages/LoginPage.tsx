@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { inputClass, primaryButton } from '../components/ui';
+import { AuthShell } from '../components/AuthShell';
 
 export function LoginPage() {
   const [email, setEmail] = useState('');
@@ -47,17 +49,16 @@ export function LoginPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md">
-      <h1 className="text-3xl font-bold">Member login</h1>
-      <form onSubmit={submit} noValidate className="mt-6 space-y-4 rounded-xl bg-white p-6 shadow-sm">
+    <AuthShell title="Member login">
+      <form onSubmit={submit} noValidate className="space-y-4">
         <label className="block">
-          <span className="font-medium">Email</span>
-          <input className="mt-1 w-full rounded-lg border p-3" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
+          <span className="text-sm font-semibold">Email</span>
+          <input className={`mt-1.5 ${inputClass}`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
         </label>
         <label className="block">
-          <span className="font-medium">Password</span>
+          <span className="text-sm font-semibold">Password</span>
           <input
-            className="mt-1 w-full rounded-lg border p-3"
+            className={`mt-1.5 ${inputClass}`}
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -66,7 +67,7 @@ export function LoginPage() {
           />
         </label>
         {error && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-danger-ink">
             {error}
           </p>
         )}
@@ -75,12 +76,12 @@ export function LoginPage() {
             <button type="button" onClick={resend} className="font-semibold underline">
               Resend verification email
             </button>
-            <p aria-live="polite" className="mt-2 text-slate-700">
+            <p aria-live="polite" className="mt-2 text-ink-muted">
               {resendMessage}
             </p>
           </div>
         )}
-        <button type="submit" disabled={submitting} className="w-full rounded-lg bg-slate-900 px-4 py-3 font-semibold text-white hover:bg-slate-700 disabled:opacity-60">
+        <button type="submit" disabled={submitting} className={`${primaryButton} py-3 w-full`}>
           {submitting ? 'Logging in…' : 'Log in'}
         </button>
         <p className="text-sm">
@@ -90,6 +91,6 @@ export function LoginPage() {
           </Link>
         </p>
       </form>
-    </div>
+    </AuthShell>
   );
 }

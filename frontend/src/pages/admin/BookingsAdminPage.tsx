@@ -5,7 +5,7 @@ import { EmptyState, ErrorMessage, Loading } from '../../components/States';
 import { Pagination } from '../../components/Pagination';
 import { StatusBadge } from '../../components/StatusBadge';
 import type { BookingStatus, BookingWithResource, PagedResponse, StaffBookingStatus } from '../../types';
-import { Card, Notice, secondaryButton, Table } from './ui';
+import { Card, Notice, secondaryButton, Table } from '../../components/ui';
 
 const TABS: { status: BookingStatus; label: string }[] = [
   { status: 'pending', label: 'Awaiting approval' },
@@ -72,7 +72,7 @@ export function BookingsAdminPage() {
             aria-selected={status === tab.status}
             onClick={() => changeTab(tab.status)}
             className={`rounded-full px-4 py-1.5 text-sm font-semibold ${
-              status === tab.status ? 'bg-slate-900 text-white' : 'border border-slate-300 text-slate-700 hover:bg-slate-100'
+              status === tab.status ? 'bg-brand text-on-brand' : 'border border-line-strong text-ink-muted hover:bg-surface-muted'
             }`}
           >
             {tab.label}
@@ -94,11 +94,11 @@ export function BookingsAdminPage() {
                 <tr key={booking.id} className="align-top">
                   <td className="py-3 pr-4">
                     <p className="font-semibold">{booking.profiles?.full_name || 'Unknown member'}</p>
-                    <p className="text-slate-600">{booking.profiles?.contact_email}</p>
+                    <p className="text-ink-muted">{booking.profiles?.contact_email}</p>
                   </td>
                   <td className="py-3 pr-4">{booking.resources?.name}</td>
                   <td className="py-3 pr-4">{formatRange(booking.start_time, booking.end_time)}</td>
-                  <td className="py-3 pr-4 text-slate-600">{formatDateTime(booking.created_at)}</td>
+                  <td className="py-3 pr-4 text-ink-muted">{formatDateTime(booking.created_at)}</td>
                   <td className="py-3 pr-4">
                     <StatusBadge status={booking.status} />
                   </td>
@@ -110,7 +110,7 @@ export function BookingsAdminPage() {
                             type="button"
                             disabled={busyId === booking.id}
                             onClick={() => update(booking, 'approved')}
-                            className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+                            className="rounded-lg bg-success-strong px-3 py-2 text-sm font-semibold text-white hover:brightness-110 dark:text-[#04130a] disabled:opacity-60"
                           >
                             Approve
                           </button>
@@ -124,7 +124,7 @@ export function BookingsAdminPage() {
                           Cancel
                         </button>
                       )}
-                      {(booking.status === 'rejected' || booking.status === 'cancelled') && <span className="text-slate-600">—</span>}
+                      {(booking.status === 'rejected' || booking.status === 'cancelled') && <span className="text-ink-muted">—</span>}
                     </div>
                   </td>
                 </tr>

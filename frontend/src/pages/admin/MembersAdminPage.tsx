@@ -7,7 +7,7 @@ import { Pagination } from '../../components/Pagination';
 import { MembershipStatusBadge } from '../../components/MembershipStatusBadge';
 import type { AppRole, MemberListItem, MembershipStatus, MembershipTier, PagedResponse } from '../../types';
 import { useAdminProfile } from './AdminLayout';
-import { Card, Field, inputClass, Notice, primaryButton, secondaryButton, Table } from './ui';
+import { Card, Field, inputClass, Notice, primaryButton, secondaryButton, Table } from '../../components/ui';
 
 const LIMIT = 15;
 const TIERS: MembershipTier[] = ['free', 'standard', 'family'];
@@ -129,7 +129,7 @@ export function MembersAdminPage() {
         {result && result.data.length === 0 && <EmptyState>No members match these filters.</EmptyState>}
         {result && result.data.length > 0 && (
           <>
-            <p className="text-sm text-slate-600" aria-live="polite">
+            <p className="text-sm text-ink-muted" aria-live="polite">
               {result.total} {result.total === 1 ? 'person' : 'people'}
             </p>
             <Table caption="Members" head={['Name', 'Contact', 'Role', 'Tier', 'Membership', ...(isAdmin ? ['Manage'] : [])]}>
@@ -180,17 +180,17 @@ function MemberRow({
       <tr className="align-top">
         <td className="py-3 pr-4">
           <p className="font-semibold">{member.full_name || 'No name'}</p>
-          <p className="text-slate-600">Joined {formatDate(member.joined_at)}</p>
+          <p className="text-ink-muted">Joined {formatDate(member.joined_at)}</p>
         </td>
         <td className="py-3 pr-4">
           <p>{member.contact_email}</p>
-          <p className="text-slate-600">{member.phone || 'No phone'}</p>
+          <p className="text-ink-muted">{member.phone || 'No phone'}</p>
         </td>
         <td className="py-3 pr-4">{capitalise(member.role)}</td>
         <td className="py-3 pr-4">{capitalise(member.membership_tier)}</td>
         <td className="py-3 pr-4">
           <MembershipStatusBadge status={member.membership_status} />
-          <p className="mt-1 text-slate-600">Until {formatDate(member.membership_expires_at)}</p>
+          <p className="mt-1 text-ink-muted">Until {formatDate(member.membership_expires_at)}</p>
         </td>
         {isAdmin && (
           <td className="py-3">
@@ -202,7 +202,7 @@ function MemberRow({
       </tr>
       {isAdmin && open && (
         <tr id={panelId}>
-          <td colSpan={6} className="bg-slate-50 p-4">
+          <td colSpan={6} className="bg-surface-muted p-4">
             <div className="grid gap-6 md:grid-cols-2">
               <RenewForm member={member} onSaved={onSaved} />
               <RoleForm member={member} isSelf={isSelf} onSaved={onSaved} />
@@ -250,8 +250,8 @@ function RenewForm({ member, onSaved }: { member: MemberListItem; onSaved: (mess
           <input type="number" min={1} max={36} required value={months} onChange={(e) => setMonths(Number(e.target.value))} className={inputClass} />
         </Field>
       </div>
-      <p className="text-xs text-slate-600">Extends from the current expiry date, or from today if it has lapsed.</p>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      <p className="text-xs text-ink-muted">Extends from the current expiry date, or from today if it has lapsed.</p>
+      {error && <p role="alert" className="text-sm text-danger-ink">{error}</p>}
       <button type="submit" disabled={saving} className={primaryButton}>
         {saving ? 'Renewing…' : 'Renew'}
       </button>
@@ -282,7 +282,7 @@ function RoleForm({ member, isSelf, onSaved }: { member: MemberListItem; isSelf:
     return (
       <div>
         <h3 className="font-bold">Access</h3>
-        <p className="mt-2 text-sm text-slate-700">You cannot change your own role. Ask another admin.</p>
+        <p className="mt-2 text-sm text-ink-muted">You cannot change your own role. Ask another admin.</p>
       </div>
     );
   }
@@ -299,7 +299,7 @@ function RoleForm({ member, isSelf, onSaved }: { member: MemberListItem; isSelf:
           ))}
         </select>
       </Field>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-sm text-danger-ink">{error}</p>}
       <button type="submit" disabled={saving || role === member.role} className={primaryButton}>
         {saving ? 'Saving…' : 'Save role'}
       </button>

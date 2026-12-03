@@ -2,10 +2,10 @@ import type { BookingStatus } from '../types';
 
 // Colour pairs chosen for at least 4.5:1 contrast; the text label carries the meaning.
 const styles: Record<BookingStatus, string> = {
-  pending: 'bg-amber-100 text-amber-900',
-  approved: 'bg-emerald-100 text-emerald-900',
-  rejected: 'bg-red-100 text-red-900',
-  cancelled: 'bg-slate-200 text-slate-800'
+  pending: 'bg-warning-soft text-warning-ink',
+  approved: 'bg-success-soft text-success-ink',
+  rejected: 'bg-danger-soft text-danger-ink',
+  cancelled: 'bg-surface-muted text-ink-muted'
 };
 
 export function StatusBadge({ status }: { status: BookingStatus }) {

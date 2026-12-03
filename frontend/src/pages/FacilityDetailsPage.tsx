@@ -44,7 +44,7 @@ export function FacilityDetailsPage() {
   if (error === 'Not found') {
     return (
       <div>
-        <h1 className="text-3xl font-bold">Facility not found</h1>
+        <h1 className="font-display text-4xl font-semibold tracking-tight">Facility not found</h1>
         <p className="mt-3">
           It may have been removed. <Link to="/facilities" className="font-semibold underline">See all facilities</Link>
         </p>
@@ -59,9 +59,9 @@ export function FacilityDetailsPage() {
         <Link to="/facilities" className="text-sm font-semibold underline">
           ← All facilities
         </Link>
-        <p className="mt-4 text-xs font-bold uppercase text-emerald-800">{resource.type}</p>
-        <h1 className="mt-1 text-3xl font-bold">{resource.name}</h1>
-        <p className="mt-2 max-w-2xl text-slate-600">{resource.description}</p>
+        <p className="mt-4 text-xs font-bold uppercase text-success-ink">{resource.type}</p>
+        <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight">{resource.name}</h1>
+        <p className="mt-2 max-w-2xl text-ink-muted">{resource.description}</p>
         <p className="mt-2 text-sm">
           {resource.type === 'room' ? `Capacity: ${resource.capacity} people` : `Units: ${resource.capacity}`}
         </p>
@@ -69,8 +69,8 @@ export function FacilityDetailsPage() {
 
       <AvailabilityWeek resourceId={resource.id} refreshKey={refreshKey} />
 
-      <section aria-labelledby="request-heading" className="rounded-2xl bg-white p-6 shadow-sm">
-        <h2 id="request-heading" className="text-xl font-bold">
+      <section aria-labelledby="request-heading" className="rounded-3xl border border-line bg-surface p-6 shadow-card">
+        <h2 id="request-heading" className="font-display text-2xl font-semibold">
           Request a booking
         </h2>
         {session ? (

@@ -86,13 +86,16 @@ export function NotificationBell() {
         aria-expanded={open}
         aria-controls="notification-panel"
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
-        className="relative rounded-lg border px-3 py-2 hover:bg-slate-100"
+        className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
       >
-        <span aria-hidden="true">🔔</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z" />
+          <path d="M10 20.5a2 2 0 0 0 4 0" />
+        </svg>
         {unread > 0 && (
           <span
             aria-hidden="true"
-            className="absolute -right-2 -top-2 min-w-5 rounded-full bg-red-700 px-1.5 text-center text-xs font-bold leading-5 text-white"
+            className="absolute -right-1.5 -top-1.5 min-w-5 animate-pop rounded-full bg-danger-strong px-1.5 text-center text-xs font-bold leading-5 text-white ring-2 ring-canvas dark:text-[#1f0505]"
           >
             {unread > 9 ? '9+' : unread}
           </span>
@@ -104,25 +107,25 @@ export function NotificationBell() {
           id="notification-panel"
           role="region"
           aria-label="Notifications"
-          className="absolute right-0 z-20 mt-2 w-80 max-w-[90vw] rounded-xl border bg-white text-left shadow-lg"
+          className="absolute right-0 z-20 mt-2 w-80 max-w-[90vw] origin-top-right animate-pop overflow-hidden rounded-2xl border border-line bg-surface text-left shadow-lift"
         >
           <div className="flex items-center justify-between border-b p-3">
-            <h2 className="font-semibold">Notifications</h2>
+            <h2 className="font-display text-lg font-semibold">Notifications</h2>
             {unread > 0 && (
-              <button type="button" onClick={markAllRead} className="text-sm font-semibold text-emerald-800 underline">
+              <button type="button" onClick={markAllRead} className="text-sm font-semibold text-brand-ink underline underline-offset-4">
                 Mark all read
               </button>
             )}
           </div>
 
-          {loading && <p className="p-4 text-sm text-slate-600">Loading…</p>}
+          {loading && <p className="p-4 text-sm text-ink-muted">Loading…</p>}
           {error && (
-            <p role="alert" className="p-4 text-sm text-red-700">
+            <p role="alert" className="p-4 text-sm text-danger-ink">
               {error}
             </p>
           )}
           {!loading && !error && items.length === 0 && (
-            <p className="p-4 text-sm text-slate-600">No notifications yet. You will hear here when staff review a booking.</p>
+            <p className="p-4 text-sm text-ink-muted">No notifications yet. You will hear here when staff review a booking.</p>
           )}
 
           {items.length > 0 && (
@@ -132,11 +135,11 @@ export function NotificationBell() {
                   <button
                     type="button"
                     onClick={() => markRead(item)}
-                    className={`block w-full p-3 text-left text-sm hover:bg-slate-50 ${item.read ? 'text-slate-600' : 'font-semibold text-slate-900'}`}
+                    className={`block w-full p-3 text-left text-sm hover:bg-surface-muted ${item.read ? 'text-ink-muted' : 'font-semibold text-ink'}`}
                   >
                     {!item.read && <span className="sr-only">Unread: </span>}
                     {item.message}
-                    <span className="mt-1 block text-xs font-normal text-slate-500">{formatDateTime(item.created_at)}</span>
+                    <span className="mt-1 block text-xs font-normal text-ink-muted">{formatDateTime(item.created_at)}</span>
                   </button>
                 </li>
               ))}

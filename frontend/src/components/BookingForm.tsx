@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
 import { errorMessage, toLocalInputValue } from '../lib/format';
 import type { Resource } from '../types';
+import { inputClass, primaryButton } from './ui';
 
 const MAX_BOOKING_HOURS = 24;
 
@@ -64,7 +65,7 @@ export function BookingForm({ resources, resourceId, onResourceChange, onBooked 
 
   return (
     <form onSubmit={submit} noValidate className="grid gap-4 md:grid-cols-3" aria-describedby={`${id}-help`}>
-      <p id={`${id}-help`} className="text-sm text-slate-600 md:col-span-3">
+      <p id={`${id}-help`} className="text-sm text-ink-muted md:col-span-3">
         Requests up to {MAX_BOOKING_HOURS} hours long. Check the availability calendar for free times.
       </p>
 
@@ -72,7 +73,7 @@ export function BookingForm({ resources, resourceId, onResourceChange, onBooked 
         <label className="block md:col-span-3">
           <span className="font-medium">Resource</span>
           <select
-            className="mt-1 w-full rounded-lg border p-3"
+            className={`mt-1.5 ${inputClass}`}
             value={resourceId ?? ''}
             onChange={(e) => onResourceChange?.(e.target.value ? Number(e.target.value) : null)}
             required
@@ -90,7 +91,7 @@ export function BookingForm({ resources, resourceId, onResourceChange, onBooked 
       <label className="block">
         <span className="font-medium">Start</span>
         <input
-          className="mt-1 w-full rounded-lg border p-3"
+          className={`mt-1.5 ${inputClass}`}
           type="datetime-local"
           min={minStart}
           value={start}
@@ -101,7 +102,7 @@ export function BookingForm({ resources, resourceId, onResourceChange, onBooked 
       <label className="block">
         <span className="font-medium">End</span>
         <input
-          className="mt-1 w-full rounded-lg border p-3"
+          className={`mt-1.5 ${inputClass}`}
           type="datetime-local"
           min={start || minStart}
           value={end}
@@ -113,16 +114,16 @@ export function BookingForm({ resources, resourceId, onResourceChange, onBooked 
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-lg bg-slate-900 px-4 py-3 font-semibold text-white hover:bg-slate-700 disabled:opacity-60"
+          className={`${primaryButton} py-3 w-full`}
         >
           {submitting ? 'Sending…' : 'Request booking'}
         </button>
       </div>
 
       <div className="md:col-span-3" aria-live="polite">
-        {message && <p className="text-emerald-800">{message}</p>}
+        {message && <p className="text-success-ink">{message}</p>}
         {error && (
-          <p role="alert" className="text-red-700">
+          <p role="alert" className="text-danger-ink">
             {error}
           </p>
         )}

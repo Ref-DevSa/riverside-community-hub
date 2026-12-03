@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useOutletContext } from 'react-router-dom';
 import type { RoleContext } from '../../components/RequireRole';
+import { PageHeader } from '../../components/ui';
 
 const links = [
   { to: '/admin', label: 'Overview', end: true, adminOnly: false },
@@ -14,36 +15,43 @@ export function useAdminProfile() {
   return useOutletContext<RoleContext>().profile;
 }
 
+/** App shell for staff and admins: section sidebar on desktop, scrollable pills on phones. */
 export function AdminLayout() {
   const context = useOutletContext<RoleContext>();
   const isAdmin = context.profile.role === 'admin';
 
   return (
-    <div>
-      <p className="text-sm font-semibold uppercase tracking-wide text-slate-600">{isAdmin ? 'Admin' : 'Staff'}</p>
-      <h1 className="text-3xl font-bold">Hub management</h1>
+    <div className="space-y-8">
+      <PageHeader eyebrow={isAdmin ? 'Admin' : 'Staff'} title="Hub management" />
 
-      <nav aria-label="Management sections" className="mt-5 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
-        {links
-          .filter((link) => isAdmin || !link.adminOnly)
-          .map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              end={link.end}
-              className={({ isActive }) =>
-                `rounded-lg px-3 py-2 text-sm font-semibold ${
-                  isActive ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-200'
-                }`
-              }
-            >
-              {link.label}
-            </NavLink>
-          ))}
-      </nav>
+      <div className="grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <nav aria-label="Management sections" className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:overflow-visible lg:px-0">
+          <ul className="flex gap-2 lg:sticky lg:top-24 lg:flex-col lg:gap-1">
+            {links
+              .filter((link) => isAdmin || !link.adminOnly)
+              .map((link) => (
+                <li key={link.to} className="shrink-0">
+                  <NavLink
+                    to={link.to}
+                    end={link.end}
+                    className={({ isActive }) =>
+                      `block whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors lg:rounded-xl ${
+                        isActive
+                          ? 'bg-brand text-on-brand shadow-sm'
+                          : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+                      }`
+                    }
+                  >
+                    {link.label}
+                  </NavLink>
+                </li>
+              ))}
+          </ul>
+        </nav>
 
-      <div className="mt-6">
-        <Outlet context={context} />
+        <div className="min-w-0 animate-rise">
+          <Outlet context={context} />
+        </div>
       </div>
     </div>
   );
@@ -54,7 +62,7 @@ export function AdminOnly() {
   const context = useOutletContext<RoleContext>();
   if (context.profile.role !== 'admin') {
     return (
-      <p role="alert" className="rounded-lg border border-slate-200 bg-white p-4 text-slate-700">
+      <p role="alert" className="rounded-2xl border border-line bg-surface p-4 text-ink-muted">
         Only administrators can open this section.
       </p>
     );

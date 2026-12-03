@@ -7,9 +7,9 @@ const labels: Record<MembershipStatus, string> = {
 };
 
 const styles: Record<MembershipStatus, string> = {
-  active: 'bg-emerald-100 text-emerald-900',
-  expiring_soon: 'bg-amber-100 text-amber-900',
-  expired: 'bg-red-100 text-red-900'
+  active: 'bg-success-soft text-success-ink',
+  expiring_soon: 'bg-warning-soft text-warning-ink',
+  expired: 'bg-danger-soft text-danger-ink'
 };
 
 export function MembershipStatusBadge({ status }: { status: MembershipStatus | null }) {

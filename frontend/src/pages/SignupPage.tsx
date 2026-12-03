@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { inputClass, primaryButton } from '../components/ui';
+import { AuthShell } from '../components/AuthShell';
 
 const PHONE_PATTERN = /^[+0-9 ()-]{7,30}$/;
 
@@ -42,12 +44,12 @@ export function SignupPage() {
 
   if (sentTo) {
     return (
-      <div className="mx-auto max-w-md rounded-xl bg-white p-6 shadow-sm" role="status">
-        <h1 className="text-2xl font-bold">Check your email</h1>
-        <p className="mt-3 text-slate-700">
+      <div className="mx-auto max-w-md animate-rise rounded-3xl border border-line bg-surface p-8 shadow-lift" role="status">
+        <h1 className="font-display text-3xl font-semibold">Check your email</h1>
+        <p className="mt-3 text-ink-muted">
           We sent a verification link to <strong>{sentTo}</strong>. Open it to activate your membership, then log in.
         </p>
-        <p className="mt-4 text-sm text-slate-600">
+        <p className="mt-4 text-sm text-ink-muted">
           No email after a few minutes? Check your spam folder, or{' '}
           <Link to="/login" className="font-semibold underline">
             resend it from the login page
@@ -59,26 +61,24 @@ export function SignupPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md">
-      <h1 className="text-3xl font-bold">Become a member</h1>
-      <p className="mt-2 text-slate-600">Membership starts on the Free tier and runs for 12 months. Staff can upgrade you to Standard or Family.</p>
-      <form onSubmit={submit} noValidate className="mt-6 space-y-4 rounded-xl bg-white p-6 shadow-sm">
+    <AuthShell title="Become a member" intro="Membership starts on the Free tier and runs for 12 months. Staff can upgrade you to Standard or Family.">
+      <form onSubmit={submit} noValidate className="space-y-4">
         <label className="block">
-          <span className="font-medium">Full name</span>
-          <input className="mt-1 w-full rounded-lg border p-3" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={120} required />
+          <span className="text-sm font-semibold">Full name</span>
+          <input className={`mt-1.5 ${inputClass}`} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={120} required />
         </label>
         <label className="block">
-          <span className="font-medium">Email</span>
-          <input className="mt-1 w-full rounded-lg border p-3" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
+          <span className="text-sm font-semibold">Email</span>
+          <input className={`mt-1.5 ${inputClass}`} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
         </label>
         <label className="block">
-          <span className="font-medium">Phone (optional)</span>
-          <input className="mt-1 w-full rounded-lg border p-3" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" maxLength={30} />
+          <span className="text-sm font-semibold">Phone (optional)</span>
+          <input className={`mt-1.5 ${inputClass}`} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" maxLength={30} />
         </label>
         <label className="block">
-          <span className="font-medium">Password</span>
+          <span className="text-sm font-semibold">Password</span>
           <input
-            className="mt-1 w-full rounded-lg border p-3"
+            className={`mt-1.5 ${inputClass}`}
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -87,16 +87,16 @@ export function SignupPage() {
             aria-describedby="password-hint"
             required
           />
-          <span id="password-hint" className="mt-1 block text-sm text-slate-600">
+          <span id="password-hint" className="mt-1 block text-sm text-ink-muted">
             At least 8 characters.
           </span>
         </label>
         {error && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-danger-ink">
             {error}
           </p>
         )}
-        <button type="submit" disabled={submitting} className="w-full rounded-lg bg-slate-900 px-4 py-3 font-semibold text-white hover:bg-slate-700 disabled:opacity-60">
+        <button type="submit" disabled={submitting} className={`${primaryButton} py-3 w-full`}>
           {submitting ? 'Creating account…' : 'Create account'}
         </button>
         <p className="text-sm">
@@ -106,6 +106,6 @@ export function SignupPage() {
           </Link>
         </p>
       </form>
-    </div>
+    </AuthShell>
   );
 }
