@@ -1,109 +1,99 @@
 import { Router } from 'express';
-import { supabase } from '../lib/supabase.js';
-import { isoDate } from '../lib/validation.js';
-import { requireAuth, requireStaff } from '../middleware/auth.js';
-import type { AuthenticatedRequest } from '../types.js';
+import {
+  isoDate,
+  pagination,
+  positiveInt,
+  sendDbError,
+  sendValidationError,
+  ValidationError
+} from '../lib/validation.js';
+import { getAuth, requireAuth, requireStaff } from '../middleware/auth.js';
 
 const router = Router();
+const MAX_BOOKING_HOURS = 24;
+const STAFF_STATUSES = ['approved', 'rejected', 'cancelled'] as const;
 
 router.use(requireAuth);
 
+// Members see their own bookings (enforced by RLS); staff/admin see all.
 router.get('/', async (req, res) => {
-  const authReq = req as typeof req & AuthenticatedRequest;
-  const page = Math.max(Number(req.query.page) || 1, 1);
-  const limit = Math.min(Math.max(Number(req.query.limit) || 10, 1), 50);
-  const from = (page - 1) * limit;
-  const to = from + limit - 1;
+  const { db } = getAuth(req);
+  const { page, limit, from, to } = pagination(req);
 
-  let query = supabase
+  const { data, error, count } = await db
     .from('bookings')
     .select('*,resources(name,type)', { count: 'exact' })
     .order('start_time', { ascending: false })
     .range(from, to);
 
-  if (authReq.role === 'member') {
-    query = query.eq('member_id', authReq.userId!);
-  }
-
-  const { data, error, count } = await query;
-  if (error) return res.status(500).json({ error: error.message });
-
+  if (error) return sendDbError(res, error);
   res.json({ data, page, limit, total: count ?? 0 });
 });
 
 router.post('/', async (req, res) => {
-  const authReq = req as typeof req & AuthenticatedRequest;
+  const { db, userId } = getAuth(req);
+
+  let resourceId: number;
+  let startTime: string;
+  let endTime: string;
   try {
-    const resourceId = Number(req.body.resourceId);
-    if (!Number.isInteger(resourceId) || resourceId <= 0) {
-      throw new Error('resourceId must be a valid number');
+    resourceId = positiveInt(req.body?.resourceId, 'resourceId');
+    startTime = isoDate(req.body?.startTime, 'startTime');
+    endTime = isoDate(req.body?.endTime, 'endTime');
+
+    const start = new Date(startTime).getTime();
+    const end = new Date(endTime).getTime();
+    if (end <= start) throw new ValidationError('endTime must be after startTime');
+    if (start <= Date.now()) throw new ValidationError('Bookings must start in the future');
+    if (end - start > MAX_BOOKING_HOURS * 60 * 60 * 1000) {
+      throw new ValidationError(`Bookings can be at most ${MAX_BOOKING_HOURS} hours long`);
     }
-
-    const startTime = isoDate(req.body.startTime, 'startTime');
-    const endTime = isoDate(req.body.endTime, 'endTime');
-
-    if (new Date(endTime) <= new Date(startTime)) {
-      throw new Error('endTime must be after startTime');
-    }
-
-    const { data, error } = await supabase
-      .from('bookings')
-      .insert({
-        resource_id: resourceId,
-        member_id: authReq.userId,
-        start_time: startTime,
-        end_time: endTime,
-        status: 'pending'
-      })
-      .select('*,resources(name,type)')
-      .single();
-
-    if (error) {
-      if (error.code === '23P01') {
-        return res.status(409).json({ error: 'That resource is already booked for the selected time.' });
-      }
-      return res.status(400).json({ error: error.message });
-    }
-
-    res.status(201).json({ data });
   } catch (error) {
-    res.status(400).json({ error: error instanceof Error ? error.message : 'Invalid booking data' });
+    return sendValidationError(res, error);
   }
+
+  const { data, error } = await db
+    .from('bookings')
+    .insert({
+      resource_id: resourceId,
+      member_id: userId,
+      start_time: startTime,
+      end_time: endTime,
+      status: 'pending'
+    })
+    .select('*,resources(name,type)')
+    .single();
+
+  if (error) return sendDbError(res, error);
+  res.status(201).json({ data });
 });
 
+// Status transitions are validated again by the bookings_guard_update trigger,
+// and the member notification is written by the bookings_notify_status trigger.
 router.patch('/:id/status', requireStaff, async (req, res) => {
-  const id = Number(req.params.id);
-  const status = req.body.status;
+  const { db } = getAuth(req);
 
-  if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({ error: 'Invalid booking id' });
+  let id: number;
+  try {
+    id = positiveInt(req.params.id, 'booking id');
+  } catch (error) {
+    return sendValidationError(res, error);
   }
 
-  if (!['approved', 'rejected', 'cancelled'].includes(status)) {
-    return res.status(400).json({ error: 'Invalid booking status' });
+  const status = req.body?.status;
+  if (!STAFF_STATUSES.includes(status)) {
+    return res.status(400).json({ error: `status must be one of: ${STAFF_STATUSES.join(', ')}` });
   }
 
-  const { data: booking, error: bookingError } = await supabase
+  const { data, error } = await db
     .from('bookings')
     .update({ status })
     .eq('id', id)
-    .select('*')
+    .select('*,resources(name,type)')
     .single();
 
-  if (bookingError) return res.status(400).json({ error: bookingError.message });
-
-  const { error: notificationError } = await supabase
-    .from('notifications')
-    .insert({
-      user_id: booking.member_id,
-      message: `Your booking #${booking.id} is now ${status}.`
-    });
-
-  if (notificationError) {
-    return res.status(500).json({ error: notificationError.message });
-  }
-
-  res.json({ data: booking });
+  if (error) return sendDbError(res, error);
+  res.json({ data });
 });
 
 export default router;

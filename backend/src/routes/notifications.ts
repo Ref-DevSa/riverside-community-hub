@@ -1,42 +1,42 @@
 import { Router } from 'express';
-import { supabase } from '../lib/supabase.js';
-import { requireAuth } from '../middleware/auth.js';
-import type { AuthenticatedRequest } from '../types.js';
+import { positiveInt, sendDbError, sendValidationError } from '../lib/validation.js';
+import { getAuth, requireAuth } from '../middleware/auth.js';
 
 const router = Router();
 router.use(requireAuth);
 
+// RLS limits rows to the caller's own notifications.
 router.get('/', async (req, res) => {
-  const authReq = req as typeof req & AuthenticatedRequest;
+  const { db } = getAuth(req);
 
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from('notifications')
     .select('*')
-    .eq('user_id', authReq.userId!)
     .order('created_at', { ascending: false })
     .limit(20);
 
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return sendDbError(res, error);
   res.json({ data });
 });
 
 router.patch('/:id/read', async (req, res) => {
-  const authReq = req as typeof req & AuthenticatedRequest;
-  const id = Number(req.params.id);
+  const { db } = getAuth(req);
 
-  if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({ error: 'Invalid notification id' });
+  let id: number;
+  try {
+    id = positiveInt(req.params.id, 'notification id');
+  } catch (error) {
+    return sendValidationError(res, error);
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from('notifications')
     .update({ read: true })
     .eq('id', id)
-    .eq('user_id', authReq.userId!)
     .select('*')
     .single();
 
-  if (error) return res.status(400).json({ error: error.message });
+  if (error) return sendDbError(res, error);
   res.json({ data });
 });
 

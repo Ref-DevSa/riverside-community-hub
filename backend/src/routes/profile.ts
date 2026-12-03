@@ -1,44 +1,53 @@
 import { Router } from 'express';
-import { supabase } from '../lib/supabase.js';
-import { requireAuth } from '../middleware/auth.js';
-import { requiredString } from '../lib/validation.js';
-import type { AuthenticatedRequest } from '../types.js';
+import { requiredString, sendDbError, sendValidationError, ValidationError } from '../lib/validation.js';
+import { getAuth, requireAuth } from '../middleware/auth.js';
 
 const router = Router();
 router.use(requireAuth);
 
 router.get('/me', async (req, res) => {
-  const authReq = req as typeof req & AuthenticatedRequest;
+  const { db, userId } = getAuth(req);
 
-  const { data, error } = await supabase
+  const { data, error } = await db
     .from('profiles')
     .select('*')
-    .eq('id', authReq.userId!)
+    .eq('id', userId)
     .single();
 
-  if (error) return res.status(404).json({ error: error.message });
+  if (error) return sendDbError(res, error);
   res.json({ data });
 });
 
+// Members may change their name and phone only; role and tier changes are
+// rejected by the profiles_guard_update trigger.
 router.patch('/me', async (req, res) => {
-  const authReq = req as typeof req & AuthenticatedRequest;
+  const { db, userId } = getAuth(req);
 
+  let fullName: string;
+  let phone: string | null;
   try {
-    const fullName = requiredString(req.body.fullName, 'fullName');
-    const phone = typeof req.body.phone === 'string' ? req.body.phone.trim() : '';
-
-    const { data, error } = await supabase
-      .from('profiles')
-      .update({ full_name: fullName, phone })
-      .eq('id', authReq.userId!)
-      .select('*')
-      .single();
-
-    if (error) return res.status(400).json({ error: error.message });
-    res.json({ data });
+    fullName = requiredString(req.body?.fullName, 'fullName', 120);
+    const rawPhone = req.body?.phone;
+    if (rawPhone !== undefined && rawPhone !== null && typeof rawPhone !== 'string') {
+      throw new ValidationError('phone must be text');
+    }
+    phone = rawPhone?.trim() || null;
+    if (phone && !/^[+0-9 ()-]{7,30}$/.test(phone)) {
+      throw new ValidationError('phone must be a valid phone number');
+    }
   } catch (error) {
-    res.status(400).json({ error: error instanceof Error ? error.message : 'Invalid profile data' });
+    return sendValidationError(res, error);
   }
+
+  const { data, error } = await db
+    .from('profiles')
+    .update({ full_name: fullName, phone })
+    .eq('id', userId)
+    .select('*')
+    .single();
+
+  if (error) return sendDbError(res, error);
+  res.json({ data });
 });
 
 export default router;

@@ -1,16 +1,17 @@
 import { Router } from 'express';
-import { supabase } from '../lib/supabase.js';
+import { publicDb } from '../lib/supabase.js';
+import { sendDbError } from '../lib/validation.js';
 
 const router = Router();
 
 router.get('/', async (_req, res) => {
-  const { data, error } = await supabase
+  const { data, error } = await publicDb
     .from('campaigns')
-    .select('*')
+    .select('id,title,goal_amount,current_amount,active')
     .eq('active', true)
     .order('id');
 
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return sendDbError(res, error);
   res.json({ data });
 });
 

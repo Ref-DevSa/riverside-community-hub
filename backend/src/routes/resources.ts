@@ -1,34 +1,49 @@
 import { Router } from 'express';
-import { supabase } from '../lib/supabase.js';
+import { publicDb } from '../lib/supabase.js';
+import { isoDate, positiveInt, sendDbError, sendValidationError, ValidationError } from '../lib/validation.js';
 
 const router = Router();
+const MAX_RANGE_DAYS = 62;
 
 router.get('/', async (_req, res) => {
-  const { data, error } = await supabase
+  const { data, error } = await publicDb
     .from('resources')
     .select('*')
     .order('type')
     .order('name');
 
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return sendDbError(res, error);
   res.json({ data });
 });
 
+// Busy slots for one resource between ?from and ?to (default: next 14 days).
+// Uses a database function that returns times and status only, never who booked.
 router.get('/:id/availability', async (req, res) => {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({ error: 'Invalid resource id' });
+  let id: number;
+  let from: string;
+  let to: string;
+  try {
+    id = positiveInt(req.params.id, 'resource id');
+    from = req.query.from ? isoDate(req.query.from, 'from') : new Date().toISOString();
+    to = req.query.to
+      ? isoDate(req.query.to, 'to')
+      : new Date(new Date(from).getTime() + 14 * 24 * 60 * 60 * 1000).toISOString();
+
+    const days = (new Date(to).getTime() - new Date(from).getTime()) / (24 * 60 * 60 * 1000);
+    if (days <= 0) throw new ValidationError('to must be after from');
+    if (days > MAX_RANGE_DAYS) throw new ValidationError(`Range can be at most ${MAX_RANGE_DAYS} days`);
+  } catch (error) {
+    return sendValidationError(res, error);
   }
 
-  const { data, error } = await supabase
-    .from('bookings')
-    .select('id,start_time,end_time,status,member_id')
-    .eq('resource_id', id)
-    .in('status', ['pending', 'approved'])
-    .order('start_time');
+  const { data, error } = await publicDb.rpc('resource_busy_slots', {
+    p_resource_id: id,
+    p_from: from,
+    p_to: to
+  });
 
-  if (error) return res.status(500).json({ error: error.message });
-  res.json({ data });
+  if (error) return sendDbError(res, error);
+  res.json({ data, from, to });
 });
 
 export default router;

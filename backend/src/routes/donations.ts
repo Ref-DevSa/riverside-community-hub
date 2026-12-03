@@ -1,66 +1,94 @@
 import { Router } from 'express';
-import { supabase } from '../lib/supabase.js';
-import { positiveNumber, requiredString } from '../lib/validation.js';
-import { requireAuth, requireStaff } from '../middleware/auth.js';
-import type { AuthenticatedRequest } from '../types.js';
+import { publicDb } from '../lib/supabase.js';
+import { pagination, positiveInt, positiveNumber, sendDbError, sendValidationError } from '../lib/validation.js';
+import { getAuth, optionalAuth, requireAdmin, requireAuth } from '../middleware/auth.js';
 
 const router = Router();
+const MAX_DONATION = 1_000_000;
+const EXPORT_PAGE_SIZE = 1000;
 
-router.post('/', async (req, res) => {
+// Public: anyone can donate. Signed-in donors are linked to their profile;
+// the database rejects a donor_id that is not the caller's own.
+router.post('/', optionalAuth, async (req, res) => {
+  let amount: number;
+  let campaignId: number;
   try {
-    const amount = positiveNumber(req.body.amount, 'amount');
-    const campaign = requiredString(req.body.campaign, 'campaign');
-    const recurringPledge = Boolean(req.body.recurringPledge);
-
-    const { data, error } = await supabase
-      .from('donations')
-      .insert({
-        donor_id: null,
-        amount,
-        campaign,
-        recurring_pledge: recurringPledge
-      })
-      .select('*')
-      .single();
-
-    if (error) return res.status(400).json({ error: error.message });
-
-    res.status(201).json({ data });
+    amount = Math.round(positiveNumber(req.body?.amount, 'amount', MAX_DONATION) * 100) / 100;
+    campaignId = positiveInt(req.body?.campaignId, 'campaignId');
   } catch (error) {
-    res.status(400).json({ error: error instanceof Error ? error.message : 'Invalid donation data' });
+    return sendValidationError(res, error);
   }
+  const recurringPledge = req.body?.recurringPledge === true;
+
+  const db = req.auth?.db ?? publicDb;
+  // No .select() after insert: anonymous donors are not allowed to read donations back.
+  const { error } = await db.from('donations').insert({
+    donor_id: req.auth?.userId ?? null,
+    amount,
+    campaign_id: campaignId,
+    recurring_pledge: recurringPledge
+  });
+
+  if (error) {
+    // Inactive or unknown campaign fails the RLS check.
+    if (error.code === '42501') return res.status(400).json({ error: 'That campaign is not accepting donations.' });
+    return sendDbError(res, error);
+  }
+
+  res.status(201).json({ data: { amount, campaignId, recurringPledge } });
 });
 
-router.get('/', requireAuth, requireStaff, async (req, res) => {
-  const page = Math.max(Number(req.query.page) || 1, 1);
-  const limit = Math.min(Math.max(Number(req.query.limit) || 10, 1), 50);
-  const from = (page - 1) * limit;
-  const to = from + limit - 1;
+router.get('/', requireAuth, requireAdmin, async (req, res) => {
+  const { db } = getAuth(req);
+  const { page, limit, from, to } = pagination(req);
 
-  const { data, error, count } = await supabase
+  const { data, error, count } = await db
     .from('donations')
-    .select('*', { count: 'exact' })
+    .select('id,amount,recurring_pledge,created_at,donor_id,campaigns(title),profiles(full_name)', { count: 'exact' })
     .order('created_at', { ascending: false })
     .range(from, to);
 
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return sendDbError(res, error);
   res.json({ data, page, limit, total: count ?? 0 });
 });
 
-router.get('/export.csv', requireAuth, requireStaff, async (_req, res) => {
-  const { data, error } = await supabase
-    .from('donations')
-    .select('id,amount,campaign,recurring_pledge,created_at')
-    .order('created_at', { ascending: false });
+function csvCell(value: unknown): string {
+  const text = value === null || value === undefined ? '' : String(value);
+  // Quote everything; neutralise spreadsheet formula injection.
+  const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
+  return `"${safe.replaceAll('"', '""')}"`;
+}
 
-  if (error) return res.status(500).json({ error: error.message });
+router.get('/export.csv', requireAuth, requireAdmin, async (req, res) => {
+  const { db } = getAuth(req);
+  const lines = ['id,amount,campaign,donor,recurring_pledge,created_at'];
 
-  const header = 'id,amount,campaign,recurring_pledge,created_at';
-  const rows = (data ?? []).map((item) =>
-    [item.id, item.amount, `"${String(item.campaign).replaceAll('"', '""')}"`, item.recurring_pledge, item.created_at].join(',')
-  );
+  // Page through in chunks so the export is never a single unbounded query.
+  for (let from = 0; ; from += EXPORT_PAGE_SIZE) {
+    const { data, error } = await db
+      .from('donations')
+      .select('id,amount,recurring_pledge,created_at,campaigns(title),profiles(full_name)')
+      .order('created_at', { ascending: false })
+      .range(from, from + EXPORT_PAGE_SIZE - 1);
 
-  res.type('text/csv').send([header, ...rows].join('\n'));
+    if (error) return sendDbError(res, error);
+
+    for (const row of data ?? []) {
+      const campaign = (row.campaigns as unknown as { title: string } | null)?.title;
+      const donor = (row.profiles as unknown as { full_name: string } | null)?.full_name ?? 'Anonymous';
+      lines.push(
+        [row.id, row.amount, campaign, donor, row.recurring_pledge, row.created_at].map(csvCell).join(',')
+      );
+    }
+
+    if (!data || data.length < EXPORT_PAGE_SIZE) break;
+  }
+
+  const date = new Date().toISOString().slice(0, 10);
+  res
+    .type('text/csv')
+    .attachment(`riverside-donations-${date}.csv`)
+    .send(lines.join('\n'));
 });
 
 export default router;
