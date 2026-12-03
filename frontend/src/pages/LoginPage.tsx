@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 
 export function LoginPage() {
@@ -7,6 +7,9 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
+  // Return to the page that sent the visitor here (e.g. a facility they wanted to book).
+  const from = (location.state as { from?: string } | null)?.from ?? '/dashboard';
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -15,7 +18,7 @@ export function LoginPage() {
 
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return setError(error.message);
-    navigate('/dashboard');
+    navigate(from, { replace: true });
   }
 
   return (

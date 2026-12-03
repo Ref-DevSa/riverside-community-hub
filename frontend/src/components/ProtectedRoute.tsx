@@ -1,18 +1,12 @@
-import { Navigate, Outlet } from 'react-router-dom';
-import { useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { useSession } from '../hooks/useSession';
+import { Loading } from './States';
 
+/** Sends signed-out visitors to /login and back here after they sign in. */
 export function ProtectedRoute() {
-  const [loading, setLoading] = useState(true);
-  const [signedIn, setSignedIn] = useState(false);
+  const { session, loading } = useSession();
+  const location = useLocation();
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSignedIn(Boolean(data.session));
-      setLoading(false);
-    });
-  }, []);
-
-  if (loading) return <p className="p-8">Checking your session...</p>;
-  return signedIn ? <Outlet /> : <Navigate to="/login" replace />;
+  if (loading) return <Loading label="Checking your session…" />;
+  return session ? <Outlet /> : <Navigate to="/login" replace state={{ from: location.pathname }} />;
 }
