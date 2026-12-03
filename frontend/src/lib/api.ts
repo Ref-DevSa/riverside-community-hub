@@ -1,35 +1,45 @@
 import { supabase } from './supabase';
 import type {
+  AppRole,
   ApiError,
   AvailabilityResponse,
   BookingStatus,
   BookingWithResource,
   Campaign,
   CreateBookingRequest,
+  CreateProgrammeRequest,
+  CreateResourceRequest,
   CreateDonationRequest,
   CreateDonationResponse,
   DashboardSummary,
   DataResponse,
+  DonationRecord,
   MarkAllReadResponse,
   MemberListItem,
+  MembershipStatus,
+  MembershipTier,
   Notification,
   NotificationsResponse,
   PagedResponse,
   Profile,
+  Programme,
   RenewMembershipRequest,
   Resource,
   StaffBookingStatus,
   UpdateBookingStatusRequest,
-  UpdateProfileRequest
+  UpdateProfileRequest,
+  UpdateProgrammeRequest,
+  UpdateResourceRequest,
+  UpdateRoleRequest
 } from '../types';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+async function authorisedFetch(path: string, options: RequestInit = {}) {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
 
-  const response = await fetch(`${API_URL}${path}`, {
+  return fetch(`${API_URL}${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -37,7 +47,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       ...(options.headers || {})
     }
   });
+}
 
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await authorisedFetch(path, options);
   const body: unknown = await response.json().catch(() => ({}));
 
   if (!response.ok) {
@@ -53,7 +66,18 @@ function json<T>(method: 'POST' | 'PATCH', payload: T): RequestInit {
 }
 
 export const api = {
-  resources: () => request<DataResponse<Resource[]>>('/resources'),
+  resources: (options: { all?: boolean } = {}) =>
+    request<DataResponse<Resource[]>>(options.all ? '/resources?all=true' : '/resources'),
+  createResource: (payload: CreateResourceRequest) =>
+    request<DataResponse<Resource>>('/resources', json('POST', payload)),
+  updateResource: (id: number, payload: UpdateResourceRequest) =>
+    request<DataResponse<Resource>>(`/resources/${id}`, json('PATCH', payload)),
+  programmes: (options: { all?: boolean } = {}) =>
+    request<DataResponse<Programme[]>>(options.all ? '/programmes?all=true' : '/programmes'),
+  createProgramme: (payload: CreateProgrammeRequest) =>
+    request<DataResponse<Programme>>('/programmes', json('POST', payload)),
+  updateProgramme: (id: number, payload: UpdateProgrammeRequest) =>
+    request<DataResponse<Programme>>(`/programmes/${id}`, json('PATCH', payload)),
   resource: (id: number) => request<DataResponse<Resource>>(`/resources/${id}`),
   availability: (resourceId: number, from?: string, to?: string) => {
     const query = new URLSearchParams();
@@ -78,8 +102,27 @@ export const api = {
       `/bookings/${id}/status`,
       json<UpdateBookingStatusRequest>('PATCH', { status })
     ),
-  members: (search = '') =>
-    request<PagedResponse<MemberListItem>>(`/members?search=${encodeURIComponent(search)}`),
+  members: (
+    filters: { search?: string; tier?: MembershipTier; status?: MembershipStatus; role?: AppRole; page?: number; limit?: number } = {}
+  ) => {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(filters)) if (value !== undefined && value !== '') query.set(key, String(value));
+    return request<PagedResponse<MemberListItem>>(`/members?${query}`);
+  },
+  updateRole: (memberId: string, role: AppRole) =>
+    request<DataResponse<MemberListItem>>(`/members/${memberId}/role`, json<UpdateRoleRequest>('PATCH', { role })),
+  donations: (page = 1, limit = 20) => request<PagedResponse<DonationRecord>>(`/donations?page=${page}&limit=${limit}`),
+  /** Downloads the CSV with the user's token (a plain link could not send it). */
+  downloadDonationsCsv: async () => {
+    const response = await authorisedFetch('/donations/export.csv');
+    if (!response.ok) throw new Error('Could not export donations');
+    const blob = await response.blob();
+    const name = response.headers.get('Content-Disposition')?.match(/filename="?([^"]+)"?/)?.[1] ?? 'donations.csv';
+    const url = URL.createObjectURL(blob);
+    const link = Object.assign(document.createElement('a'), { href: url, download: name });
+    link.click();
+    URL.revokeObjectURL(url);
+  },
   donation: (payload: CreateDonationRequest) =>
     request<DataResponse<CreateDonationResponse>>('/donations', json('POST', payload)),
   notifications: () => request<NotificationsResponse>('/notifications'),

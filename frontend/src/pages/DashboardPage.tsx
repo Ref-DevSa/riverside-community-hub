@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { errorMessage, formatRange } from '../lib/format';
 import { AvailabilityWeek } from '../components/AvailabilityWeek';
@@ -91,9 +92,16 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-7">
-      <div>
-        <h1 className="text-3xl font-bold">Member dashboard</h1>
-        <p className="mt-2 text-slate-600">Welcome, {profile.full_name || 'member'}.</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold">Member dashboard</h1>
+          <p className="mt-2 text-slate-600">Welcome, {profile.full_name || 'member'}.</p>
+        </div>
+        {(profile.role === 'staff' || profile.role === 'admin') && (
+          <Link to="/admin" className="rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white hover:bg-slate-700">
+            Open hub management
+          </Link>
+        )}
       </div>
 
       <MembershipCard profile={profile} />
