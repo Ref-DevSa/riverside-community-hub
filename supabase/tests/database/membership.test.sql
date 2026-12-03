@@ -4,7 +4,9 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(20);
 
+-- Exact member counts below: start without any existing profiles (rolled back at the end).
 truncate public.notifications;
+delete from public.profiles;
 
 insert into auth.users (id, email, aud, role, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'm1@test.local', 'authenticated', 'authenticated', '{"full_name":"Member One","phone":"082 555 0101"}'),

@@ -219,6 +219,34 @@ export type Database = {
         };
         Relationships: [];
       };
+      programmes: {
+        Row: {
+          active: boolean;
+          created_at: string;
+          description: string;
+          id: number;
+          schedule: string;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          created_at?: string;
+          description?: string;
+          id?: number;
+          schedule?: string;
+          title: string;
+        };
+        Update: {
+          active?: boolean;
+          created_at?: string;
+          description?: string;
+          id?: number;
+          schedule?: string;
+          title?: string;
+        };
+        Relationships: [];
+      };
       resources: {
         Row: {
           active: boolean;
