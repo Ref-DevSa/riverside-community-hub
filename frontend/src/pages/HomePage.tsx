@@ -158,12 +158,16 @@ export function HomePage() {
             {programmes.map((p, index) => (
               <li
                 key={p.id}
-                className="group flex animate-rise flex-col rounded-3xl border border-line bg-surface p-6 shadow-card transition hover:-translate-y-1 hover:shadow-lift"
+                className="group flex animate-rise flex-col overflow-hidden rounded-3xl border border-line bg-surface p-6 shadow-card transition hover:-translate-y-1 hover:shadow-lift"
                 style={{ animationDelay: `${index * 60}ms` }}
               >
-                <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-soft font-display text-lg font-semibold text-brand-ink">
-                  {p.title.charAt(0)}
-                </span>
+                {p.image_url ? (
+                  <img src={p.image_url} alt="" loading="lazy" className="-mx-6 -mt-6 mb-0 aspect-[16/10] w-[calc(100%+3rem)] max-w-none object-cover" />
+                ) : (
+                  <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-soft font-display text-lg font-semibold text-brand-ink">
+                    {p.title.charAt(0)}
+                  </span>
+                )}
                 <h3 className="mt-4 font-display text-xl font-semibold">{p.title}</h3>
                 {p.schedule && <p className="mt-1 text-sm font-semibold text-brand-ink">{p.schedule}</p>}
                 {p.description && <p className="mt-2 text-sm text-ink-muted">{p.description}</p>}

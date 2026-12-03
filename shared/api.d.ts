@@ -22,7 +22,8 @@ export type Resource = Row<'resources'>;
 export type Campaign = Row<'campaigns'>;
 export type Notification = Row<'notifications'>;
 export type Booking = Row<'bookings'>;
-export type Programme = Row<'programmes'>;
+/** A programme row plus the public URL of its image (null when it has none). */
+export type Programme = Row<'programmes'> & { image_url: string | null };
 
 /** A booking with its resource and the member who made it (staff see all members). */
 export type BookingWithResource = Booking & {
@@ -44,6 +45,7 @@ export type MemberListItem = Pick<
   | 'joined_at'
   | 'membership_expires_at'
   | 'membership_status'
+  | 'id_document_uploaded_at'
 >;
 
 export type DonationRecord = Pick<
@@ -97,6 +99,13 @@ export interface NotificationsResponse extends DataResponse<Notification[]> {
 
 export interface MarkAllReadResponse {
   updated: number;
+}
+
+/** A short-lived link to a private file (member ID documents). */
+export interface SignedUrlResponse {
+  url: string;
+  /** Seconds until the link stops working. */
+  expiresIn: number;
 }
 
 export interface HealthResponse {

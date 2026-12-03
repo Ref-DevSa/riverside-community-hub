@@ -7,7 +7,8 @@ import type {
   MemberListItem,
   MembershipStatus,
   MembershipTier,
-  PagedResponse
+  PagedResponse,
+  SignedUrlResponse
 } from '../../../shared/api.js';
 import type { ApiResponse } from '../types.js';
 
@@ -15,10 +16,12 @@ const router = Router();
 router.use(requireAuth, requireStaff);
 
 const MEMBER_COLUMNS =
-  'id,full_name,contact_email,phone,role,membership_tier,joined_at,membership_expires_at,membership_status' as const;
+  'id,full_name,contact_email,phone,role,membership_tier,joined_at,membership_expires_at,membership_status,id_document_uploaded_at' as const;
 const TIERS: readonly MembershipTier[] = ['free', 'standard', 'family'];
 const ROLES: readonly AppRole[] = ['member', 'staff', 'admin'];
 const STATUSES: readonly MembershipStatus[] = ['active', 'expiring_soon', 'expired'];
+const ID_BUCKET = 'member-documents';
+const SIGNED_URL_SECONDS = 60;
 const UUID = /^[0-9a-f-]{36}$/i;
 
 router.get('/', async (req, res: ApiResponse<PagedResponse<MemberListItem>>) => {
@@ -96,6 +99,22 @@ router.patch('/:id/role', requireAdmin, async (req, res: ApiResponse<DataRespons
   const { data, error } = await db.from('profiles').update({ role }).eq('id', memberId).select(MEMBER_COLUMNS).single();
   if (error) return sendDbError(res, error);
   res.json({ data });
+});
+
+// Staff open a member's ID document through a link that works for one minute.
+// Storage RLS re-checks that the caller is staff before signing it.
+router.get('/:id/id-document', async (req, res: ApiResponse<DataResponse<SignedUrlResponse>>) => {
+  const { db } = getAuth(req);
+  const memberId = String(req.params.id);
+  if (!UUID.test(memberId)) return res.status(400).json({ error: 'Invalid member id' });
+
+  const { data: profile, error } = await db.from('profiles').select('id_document_path').eq('id', memberId).single();
+  if (error) return sendDbError(res, error);
+  if (!profile.id_document_path) return res.status(404).json({ error: 'This member has not uploaded an ID document' });
+
+  const signed = await db.storage.from(ID_BUCKET).createSignedUrl(profile.id_document_path, SIGNED_URL_SECONDS);
+  if (signed.error) return res.status(404).json({ error: 'ID document not found' });
+  res.json({ data: { url: signed.data.signedUrl, expiresIn: SIGNED_URL_SECONDS } });
 });
 
 export default router;

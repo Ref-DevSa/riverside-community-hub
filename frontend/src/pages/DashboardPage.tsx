@@ -7,6 +7,7 @@ import { BookingForm } from '../components/BookingForm';
 import { ExpiredNotice } from '../components/ExpiredNotice';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { MembershipCard } from '../components/MembershipCard';
+import { IdDocumentCard } from '../components/IdDocumentCard';
 import { ProfileForm } from '../components/ProfileForm';
 import { Pagination } from '../components/Pagination';
 import { StatusBadge } from '../components/StatusBadge';
@@ -185,6 +186,8 @@ export function DashboardPage() {
           <Pagination page={page} limit={PAGE_SIZE} total={total} onPageChange={setPage} label="My bookings pages" />
         </div>
       </section>
+
+      <IdDocumentCard profile={profile} onChange={setProfile} />
 
       <ProfileForm profile={profile} onSaved={setProfile} />
     </div>

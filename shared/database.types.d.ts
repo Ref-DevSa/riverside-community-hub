@@ -188,6 +188,8 @@ export type Database = {
           contact_email: string | null;
           full_name: string;
           id: string;
+          id_document_path: string | null;
+          id_document_uploaded_at: string | null;
           joined_at: string;
           membership_expires_at: string;
           membership_tier: Database["public"]["Enums"]["membership_tier"];
@@ -201,6 +203,8 @@ export type Database = {
           contact_email?: string | null;
           full_name?: string;
           id: string;
+          id_document_path?: string | null;
+          id_document_uploaded_at?: string | null;
           joined_at?: string;
           membership_expires_at?: string;
           membership_tier?: Database["public"]["Enums"]["membership_tier"];
@@ -211,6 +215,8 @@ export type Database = {
           contact_email?: string | null;
           full_name?: string;
           id?: string;
+          id_document_path?: string | null;
+          id_document_uploaded_at?: string | null;
           joined_at?: string;
           membership_expires_at?: string;
           membership_tier?: Database["public"]["Enums"]["membership_tier"];
@@ -225,6 +231,7 @@ export type Database = {
           created_at: string;
           description: string;
           id: number;
+          image_path: string | null;
           schedule: string;
           title: string;
         };
@@ -234,6 +241,7 @@ export type Database = {
           created_at?: string;
           description?: string;
           id?: number;
+          image_path?: string | null;
           schedule?: string;
           title: string;
         };
@@ -242,6 +250,7 @@ export type Database = {
           created_at?: string;
           description?: string;
           id?: number;
+          image_path?: string | null;
           schedule?: string;
           title?: string;
         };
@@ -303,6 +312,8 @@ export type Database = {
           contact_email: string | null;
           full_name: string;
           id: string;
+          id_document_path: string | null;
+          id_document_uploaded_at: string | null;
           joined_at: string;
           membership_expires_at: string;
           membership_tier: Database["public"]["Enums"]["membership_tier"];

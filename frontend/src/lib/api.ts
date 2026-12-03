@@ -25,6 +25,7 @@ import type {
   Programme,
   RenewMembershipRequest,
   Resource,
+  SignedUrlResponse,
   StaffBookingStatus,
   UpdateBookingStatusRequest,
   UpdateProfileRequest,
@@ -58,6 +59,11 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   }
 
   return body as T;
+}
+
+/** Sends a file as the raw request body; the server reads its type from Content-Type. */
+function upload<T>(path: string, file: File): Promise<T> {
+  return request<T>(path, { method: 'PUT', body: file, headers: { 'Content-Type': file.type || 'application/octet-stream' } });
 }
 
 /** JSON body typed against the shared request contract. */
@@ -135,5 +141,11 @@ export const api = {
     request<DataResponse<Profile>>('/profile/me', json('PATCH', payload)),
   renewMembership: (memberId: string, payload: RenewMembershipRequest) =>
     request<DataResponse<MemberListItem>>(`/members/${memberId}/renew`, json('POST', payload)),
-  dashboard: () => request<DataResponse<DashboardSummary>>('/dashboard/summary')
+  dashboard: () => request<DataResponse<DashboardSummary>>('/dashboard/summary'),
+  uploadProgrammeImage: (id: number, file: File) => upload<DataResponse<Programme>>(`/programmes/${id}/image`, file),
+  removeProgrammeImage: (id: number) => request<DataResponse<Programme>>(`/programmes/${id}/image`, { method: 'DELETE' }),
+  uploadIdDocument: (file: File) => upload<DataResponse<Profile>>('/profile/me/id-document', file),
+  removeIdDocument: () => request<DataResponse<Profile>>('/profile/me/id-document', { method: 'DELETE' }),
+  idDocumentLink: () => request<DataResponse<SignedUrlResponse>>('/profile/me/id-document'),
+  memberIdDocumentLink: (memberId: string) => request<DataResponse<SignedUrlResponse>>(`/members/${memberId}/id-document`)
 };

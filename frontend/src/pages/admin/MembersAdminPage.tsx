@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api';
+import { openPrivateFile } from '../../lib/files';
 import { errorMessage, formatDate } from '../../lib/format';
 import { EmptyState, ErrorMessage, Loading } from '../../components/States';
 import { Pagination } from '../../components/Pagination';
@@ -132,7 +133,7 @@ export function MembersAdminPage() {
             <p className="text-sm text-ink-muted" aria-live="polite">
               {result.total} {result.total === 1 ? 'person' : 'people'}
             </p>
-            <Table caption="Members" head={['Name', 'Contact', 'Role', 'Tier', 'Membership', ...(isAdmin ? ['Manage'] : [])]}>
+            <Table caption="Members" head={['Name', 'Contact', 'Role', 'Tier', 'Membership', 'ID document', ...(isAdmin ? ['Manage'] : [])]}>
               {result.data.map((member) => (
                 <MemberRow
                   key={member.id}
@@ -142,6 +143,7 @@ export function MembersAdminPage() {
                   open={openId === member.id}
                   onToggle={() => setOpenId(openId === member.id ? null : member.id)}
                   onSaved={onSaved}
+                  onError={setError}
                 />
               ))}
             </Table>
@@ -165,7 +167,8 @@ function MemberRow({
   isSelf,
   open,
   onToggle,
-  onSaved
+  onSaved,
+  onError
 }: {
   member: MemberListItem;
   isAdmin: boolean;
@@ -173,6 +176,7 @@ function MemberRow({
   open: boolean;
   onToggle: () => void;
   onSaved: (message: string) => Promise<void>;
+  onError: (message: string) => void;
 }) {
   const panelId = `manage-${member.id}`;
   return (
@@ -192,6 +196,24 @@ function MemberRow({
           <MembershipStatusBadge status={member.membership_status} />
           <p className="mt-1 text-ink-muted">Until {formatDate(member.membership_expires_at)}</p>
         </td>
+        <td className="py-3 pr-4">
+          {member.id_document_uploaded_at ? (
+            <>
+              <button
+                type="button"
+                className={secondaryButton}
+                onClick={() =>
+                  openPrivateFile(() => api.memberIdDocumentLink(member.id)).catch((e) => onError(errorMessage(e, 'Could not open the ID document')))
+                }
+              >
+                View<span className="sr-only"> ID document for {member.full_name || 'this member'}</span>
+              </button>
+              <p className="mt-1 text-ink-muted">Added {formatDate(member.id_document_uploaded_at)}</p>
+            </>
+          ) : (
+            <span className="text-ink-muted">Not uploaded</span>
+          )}
+        </td>
         {isAdmin && (
           <td className="py-3">
             <button type="button" aria-expanded={open} aria-controls={panelId} onClick={onToggle} className={secondaryButton}>
@@ -202,7 +224,7 @@ function MemberRow({
       </tr>
       {isAdmin && open && (
         <tr id={panelId}>
-          <td colSpan={6} className="bg-surface-muted p-4">
+          <td colSpan={7} className="bg-surface-muted p-4">
             <div className="grid gap-6 md:grid-cols-2">
               <RenewForm member={member} onSaved={onSaved} />
               <RoleForm member={member} isSelf={isSelf} onSaved={onSaved} />

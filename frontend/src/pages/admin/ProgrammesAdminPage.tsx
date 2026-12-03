@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { api } from '../../lib/api';
+import { checkFile, IMAGE_UPLOAD } from '../../lib/files';
 import { errorMessage } from '../../lib/format';
+import { FileButton } from '../../components/FileButton';
 import { EmptyState, ErrorMessage, Loading } from '../../components/States';
 import type { Programme } from '../../types';
 import { ActiveBadge, Card, Field, inputClass, Notice, primaryButton, secondaryButton } from '../../components/ui';
@@ -17,6 +19,7 @@ export function ProgrammesAdminPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [uploadingId, setUploadingId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     setError('');
@@ -48,6 +51,26 @@ export function ProgrammesAdminPage() {
     }
   }
 
+  async function changeImage(programme: Programme, file: File | null) {
+    setError('');
+    setNotice('');
+    if (file) {
+      const problem = checkFile(file, IMAGE_UPLOAD);
+      if (problem) return setError(problem);
+    } else if (!window.confirm(`Remove the image from ${programme.title}?`)) return;
+
+    setUploadingId(programme.id);
+    try {
+      if (file) await api.uploadProgrammeImage(programme.id, file);
+      else await api.removeProgrammeImage(programme.id);
+      await saved(file ? `New image saved for ${programme.title}.` : `Image removed from ${programme.title}.`);
+    } catch (e) {
+      setError(errorMessage(e, 'Could not update the image'));
+    } finally {
+      setUploadingId(null);
+    }
+  }
+
   return (
     <div className="space-y-8">
       <Card title="Programmes">
@@ -73,14 +96,31 @@ export function ProgrammesAdminPage() {
                     />
                   ) : (
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="max-w-2xl">
+                      {programme.image_url ? (
+                        <img src={programme.image_url} alt={`Current image for ${programme.title}`} className="h-20 w-32 rounded-2xl border border-line object-cover" />
+                      ) : (
+                        <span className="flex h-20 w-32 items-center justify-center rounded-2xl border border-dashed border-line-strong text-xs text-ink-muted">No image</span>
+                      )}
+                      <div className="max-w-2xl flex-1">
                         <h3 className="font-semibold">
                           {programme.title} <ActiveBadge active={programme.active} />
                         </h3>
                         {programme.schedule && <p className="text-sm text-ink-muted">{programme.schedule}</p>}
                         {programme.description && <p className="mt-1 text-sm text-ink-muted">{programme.description}</p>}
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap items-start gap-2">
+                        <FileButton
+                          label={uploadingId === programme.id ? 'Uploading…' : programme.image_url ? 'Replace image' : 'Add image'}
+                          accept={IMAGE_UPLOAD.types.join(',')}
+                          hint={IMAGE_UPLOAD.label}
+                          disabled={uploadingId !== null}
+                          onFile={(file) => changeImage(programme, file)}
+                        />
+                        {programme.image_url && (
+                          <button type="button" disabled={uploadingId !== null} onClick={() => changeImage(programme, null)} className={secondaryButton}>
+                            Remove image<span className="sr-only"> from {programme.title}</span>
+                          </button>
+                        )}
                         <button type="button" onClick={() => setEditingId(programme.id)} className={secondaryButton}>
                           Edit<span className="sr-only"> {programme.title}</span>
                         </button>
