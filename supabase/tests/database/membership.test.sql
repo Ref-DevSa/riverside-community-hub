@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(20);
+select plan(24);
 
 -- Exact member counts below: start without any existing profiles (rolled back at the end).
 truncate public.notifications;
@@ -67,6 +67,21 @@ select throws_ok(
   $$ select public.renew_membership(auth.uid(), 'family', 12) $$,
   '42501', null, 'member cannot call renew_membership'
 );
+select throws_ok(
+  $$ insert into public.bookings (resource_id, member_id, start_time, end_time)
+     select id, auth.uid(), now() + interval '2 days', now() + interval '2 days 1 hour'
+     from public.resources where name = 'Meeting Room' $$,
+  '42501', 'Your membership has expired. Please renew it at the front desk before booking.',
+  'expired member cannot request a booking'
+);
+
+select pg_temp.login('22222222-2222-2222-2222-222222222222');
+select lives_ok(
+  $$ insert into public.bookings (resource_id, member_id, start_time, end_time)
+     select id, auth.uid(), now() + interval '3 days', now() + interval '3 days 1 hour'
+     from public.resources where name = 'Meeting Room' $$,
+  'member expiring soon can still book'
+);
 
 select pg_temp.login('55555555-5555-5555-5555-555555555555');
 select throws_ok(
@@ -102,6 +117,27 @@ select is(
   (select public.membership_status(p) from public.profiles p where id = '11111111-1111-1111-1111-111111111111'),
   'active'::public.membership_status, 'renewed membership is active again'
 );
+
+select pg_temp.login('11111111-1111-1111-1111-111111111111');
+select lives_ok(
+  $$ insert into public.bookings (resource_id, member_id, start_time, end_time)
+     select id, auth.uid(), now() + interval '4 days', now() + interval '4 days 1 hour'
+     from public.resources where name = 'Meeting Room' $$,
+  'renewed member can book again'
+);
+
+-- Test setup as the database owner (not an end user).
+reset role;
+select set_config('request.jwt.claims', '', true);
+update public.profiles set membership_expires_at = now() - interval '1 day' where id = '55555555-5555-5555-5555-555555555555';
+select pg_temp.login('55555555-5555-5555-5555-555555555555');
+select lives_ok(
+  $$ insert into public.bookings (resource_id, member_id, start_time, end_time)
+     select id, auth.uid(), now() + interval '5 days', now() + interval '5 days 1 hour'
+     from public.resources where name = 'Meeting Room' $$,
+  'staff accounts are not blocked by their own expiry date'
+);
+select pg_temp.login('44444444-4444-4444-4444-444444444444');
 
 select lives_ok(
   $$ select public.renew_membership('22222222-2222-2222-2222-222222222222', 'family', 6) $$,
